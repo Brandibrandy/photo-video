@@ -104,7 +104,11 @@
             display: block;
         }
         
-        .file-info i {
+        .file-name {
+            word-break: break-all;
+        }
+        
+        .file-name i {
             color: #28a745;
             margin-right: 5px;
         }
@@ -275,7 +279,10 @@
                 </div>
                 <h3>Upload Photo</h3>
                 <p>Click or drag & drop (JPEG, PNG, GIF, BMP, Max 50MB)</p>
-                <div class="file-info" id="photoInfo"></div>
+                <div class="file-info" id="photoInfo">
+                    <div class="file-name"></div>
+                    <button class="remove-file" onclick="removePhoto()" style="display:none;">Remove</button>
+                </div>
             </div>
             
             <!-- Audio Upload Card -->
@@ -285,7 +292,10 @@
                 </div>
                 <h3>Upload Audio</h3>
                 <p>Click or drag & drop (MP3, WAV, M4A, OGG, Max 100MB)</p>
-                <div class="file-info" id="audioInfo"></div>
+                <div class="file-info" id="audioInfo">
+                    <div class="file-name"></div>
+                    <button class="remove-file" onclick="removeAudio()" style="display:none;">Remove</button>
+                </div>
             </div>
         </div>
         
@@ -319,13 +329,16 @@
         let currentRequestId = null;
         let pollingInterval = null;
         
-        // DOM Elements
         const photoCard = document.getElementById('photoCard');
         const audioCard = document.getElementById('audioCard');
         const photoInput = document.getElementById('photoInput');
         const audioInput = document.getElementById('audioInput');
         const photoInfo = document.getElementById('photoInfo');
         const audioInfo = document.getElementById('audioInfo');
+        const photoFileName = photoInfo.querySelector('.file-name');
+        const audioFileName = audioInfo.querySelector('.file-name');
+        const photoRemoveBtn = photoInfo.querySelector('.remove-file');
+        const audioRemoveBtn = audioInfo.querySelector('.remove-file');
         const convertBtn = document.getElementById('convertBtn');
         const progressSection = document.getElementById('progressSection');
         const progressFill = document.getElementById('progressFill');
@@ -334,15 +347,12 @@
         const downloadBtn = document.getElementById('downloadBtn');
         const toast = document.getElementById('toast');
         
-        // Setup click handlers
         photoCard.addEventListener('click', () => photoInput.click());
         audioCard.addEventListener('click', () => audioInput.click());
         
-        // Setup drag and drop for photo card
         setupDragAndDrop(photoCard, photoInput, 'photo');
         setupDragAndDrop(audioCard, audioInput, 'audio');
         
-        // File input handlers
         photoInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 handleFileSelect(e.target.files[0], 'photo');
@@ -355,7 +365,6 @@
             }
         });
         
-        // Convert button handler
         convertBtn.addEventListener('click', startConversion);
         
         function setupDragAndDrop(card, input, type) {
@@ -391,54 +400,53 @@
                 audio: ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/ogg']
             };
             
-            // Validate file size
             if (file.size > maxSizes[type]) {
-                showToast(`File too large! Max ${maxSizes[type] / (1024*1024)}MB`, 'error');
+                showToast('File too large! Max ' + (maxSizes[type] / (1024*1024)) + 'MB', 'error');
                 return;
             }
             
-            // Validate file type
             if (!validTypes[type].includes(file.type)) {
-                showToast(`Invalid file type for ${type}! Please check supported formats.`, 'error');
+                showToast('Invalid file type for ' + type + '! Please check supported formats.', 'error');
                 return;
             }
             
             if (type === 'photo') {
                 photoFile = file;
-                photoInfo.innerHTML = `
-                    <i class="fas fa-check-circle"></i> ${file.name} (${formatBytes(file.size)})
-                    <div><button class="remove-file" onclick="removeFile('photo')">Remove</button></div>
-                `;
+                photoFileName.innerHTML = '<i class="fas fa-check-circle"></i> ' + file.name + ' (' + formatBytes(file.size) + ')';
                 photoInfo.classList.add('show');
+                photoRemoveBtn.style.display = 'inline-block';
                 photoCard.style.borderColor = '#28a745';
             } else {
                 audioFile = file;
-                audioInfo.innerHTML = `
-                    <i class="fas fa-check-circle"></i> ${file.name} (${formatBytes(file.size)})
-                    <div><button class="remove-file" onclick="removeFile('audio')">Remove</button></div>
-                `;
+                audioFileName.innerHTML = '<i class="fas fa-check-circle"></i> ' + file.name + ' (' + formatBytes(file.size) + ')';
                 audioInfo.classList.add('show');
+                audioRemoveBtn.style.display = 'inline-block';
                 audioCard.style.borderColor = '#28a745';
             }
             
             checkReadyToConvert();
         }
         
-        function removeFile(type) {
-            if (type === 'photo') {
-                photoFile = null;
-                photoInfo.classList.remove('show');
-                photoInfo.innerHTML = '';
-                photoInput.value = '';
-                photoCard.style.borderColor = '#ddd';
-            } else {
-                audioFile = null;
-                audioInfo.classList.remove('show');
-                audioInfo.innerHTML = '';
-                audioInput.value = '';
-                audioCard.style.borderColor = '#ddd';
-            }
+        function removePhoto() {
+            photoFile = null;
+            photoInfo.classList.remove('show');
+            photoFileName.innerHTML = '';
+            photoRemoveBtn.style.display = 'none';
+            photoInput.value = '';
+            photoCard.style.borderColor = '#ddd';
             checkReadyToConvert();
+            resetUI();
+        }
+        
+        function removeAudio() {
+            audioFile = null;
+            audioInfo.classList.remove('show');
+            audioFileName.innerHTML = '';
+            audioRemoveBtn.style.display = 'none';
+            audioInput.value = '';
+            audioCard.style.borderColor = '#ddd';
+            checkReadyToConvert();
+            resetUI();
         }
         
         function formatBytes(bytes) {
@@ -453,10 +461,20 @@
             convertBtn.disabled = !(photoFile && audioFile);
         }
         
-        function showToast(message, type = 'info') {
+        function resetUI() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            currentRequestId = null;
+            progressSection.classList.remove('show');
+            downloadSection.classList.remove('show');
+        }
+        
+        function showToast(message, type) {
             toast.textContent = message;
-            toast.className = `toast show ${type}`;
-            setTimeout(() => {
+            toast.className = 'toast show ' + type;
+            setTimeout(function() {
                 toast.classList.remove('show');
             }, 3000);
         }
@@ -479,7 +497,7 @@
             progressMessage.textContent = 'Uploading files...';
             
             try {
-                const response = await fetch('${pageContext.request.contextPath}/api/upload', {
+                const response = await fetch('/api/upload', {
                     method: 'POST',
                     body: formData
                 });
@@ -504,17 +522,17 @@
         function startPolling() {
             if (pollingInterval) clearInterval(pollingInterval);
             
-            pollingInterval = setInterval(async () => {
+            pollingInterval = setInterval(async function() {
                 try {
-                    const response = await fetch(`${pageContext.request.contextPath}/api/status?requestId=${currentRequestId}`);
+                    const response = await fetch('/api/status?requestId=' + currentRequestId);
                     const data = await response.json();
                     
                     if (data.success) {
                         const progress = data.data.progress || 0;
                         const status = data.data.status;
                         
-                        progressFill.style.width = `${progress}%`;
-                        progressFill.textContent = `${Math.round(progress)}%`;
+                        progressFill.style.width = progress + '%';
+                        progressFill.textContent = Math.round(progress) + '%';
                         
                         if (status === 'PROCESSING') {
                             progressMessage.textContent = 'Converting your video with FFmpeg...';
@@ -524,8 +542,8 @@
                             progressMessage.textContent = 'Complete!';
                             showToast('Video created successfully!', 'success');
                             
-                            setTimeout(() => {
-                                downloadBtn.href = `${pageContext.request.contextPath}/api/download?requestId=${currentRequestId}`;
+                            setTimeout(function() {
+                                downloadBtn.href = '/api/download?requestId=' + currentRequestId;
                                 progressSection.classList.remove('show');
                                 downloadSection.classList.add('show');
                                 convertBtn.disabled = false;
@@ -543,9 +561,6 @@
                 }
             }, 2000);
         }
-        
-        // Remove file functions globally accessible
-        window.removeFile = removeFile;
     </script>
 </body>
 </html>
