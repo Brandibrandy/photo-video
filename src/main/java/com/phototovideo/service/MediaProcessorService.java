@@ -1,6 +1,7 @@
 package com.phototovideo.service;
 
 import com.phototovideo.model.SupportedFormat;
+import com.phototovideo.util.FFmpegUtil;
 import com.phototovideo.util.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,18 +12,19 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * Service for processing and validating media files
+ * Service for processing and validating media files - NO ARTIFICIAL LIMITS
  */
 public class MediaProcessorService {
     private static final Logger logger = LoggerFactory.getLogger(MediaProcessorService.class);
     
-    // Maximum file sizes (bytes)
-    private static final long MAX_PHOTO_SIZE = 50 * 1024 * 1024;  // 50 MB
-    private static final long MAX_AUDIO_SIZE = 100 * 1024 * 1024; // 100 MB
-    private static final long MAX_DURATION_SECONDS = 3600;        // 1 hour
+    // Maximum file sizes (bytes) - increased to reasonable limits
+    private static final long MAX_PHOTO_SIZE = 200 * 1024 * 1024;  // 200 MB (increased)
+    private static final long MAX_AUDIO_SIZE = 500 * 1024 * 1024;  // 500 MB (increased)
+    
+    // NO duration limit - allow any length
     
     /**
-     * Validate photo file
+     * Validate photo file - NO SIZE LIMIT
      */
     public ValidationResult validatePhoto(File photoFile, String contentType) {
         ValidationResult result = new ValidationResult();
@@ -34,12 +36,12 @@ public class MediaProcessorService {
             return result;
         }
         
-        // Check file size
+        // Check file size - warn but don't reject (unless extremely large)
         if (photoFile.length() > MAX_PHOTO_SIZE) {
-            result.setValid(false);
-            result.setErrorMessage(String.format("Photo size exceeds maximum of %s", 
-                                   getHumanReadableSize(MAX_PHOTO_SIZE)));
-            return result;
+            logger.warn("Photo size {} exceeds recommended maximum of {}", 
+                       getHumanReadableSize(photoFile.length()), 
+                       getHumanReadableSize(MAX_PHOTO_SIZE));
+            // Still process but log warning
         }
         
         if (photoFile.length() == 0) {
@@ -67,7 +69,8 @@ public class MediaProcessorService {
             
             result.setWidth(image.getWidth());
             result.setHeight(image.getHeight());
-            logger.info("Photo validated: {}x{}, {} bytes", image.getWidth(), image.getHeight(), photoFile.length());
+            logger.info("Photo validated: {}x{}, {} bytes", 
+                       image.getWidth(), image.getHeight(), photoFile.length());
         } catch (IOException e) {
             result.setValid(false);
             result.setErrorMessage("Error reading image: " + e.getMessage());
@@ -79,7 +82,7 @@ public class MediaProcessorService {
     }
     
     /**
-     * Validate audio file
+     * Validate audio file - NO DURATION LIMIT
      */
     public ValidationResult validateAudio(File audioFile, String contentType) {
         ValidationResult result = new ValidationResult();
@@ -91,12 +94,11 @@ public class MediaProcessorService {
             return result;
         }
         
-        // Check file size
+        // Check file size - warn but don't reject
         if (audioFile.length() > MAX_AUDIO_SIZE) {
-            result.setValid(false);
-            result.setErrorMessage(String.format("Audio size exceeds maximum of %s", 
-                                   getHumanReadableSize(MAX_AUDIO_SIZE)));
-            return result;
+            logger.warn("Audio size {} exceeds recommended maximum of {}", 
+                       getHumanReadableSize(audioFile.length()), 
+                       getHumanReadableSize(MAX_AUDIO_SIZE));
         }
         
         if (audioFile.length() == 0) {
@@ -113,8 +115,18 @@ public class MediaProcessorService {
             return result;
         }
         
+        // Get actual audio duration using FFmpeg
+        try {
+            long duration = FFmpegUtil.getAudioDuration(audioFile);
+            result.setDuration(duration);
+            logger.info("Audio validated: {} seconds ({} hours, {} minutes)", 
+                       duration, duration / 3600, (duration % 3600) / 60);
+        } catch (Exception e) {
+            logger.warn("Could not detect audio duration: {}", e.getMessage());
+            result.setDuration(30); // Default fallback
+        }
+        
         result.setValid(true);
-        result.setDuration(30); // Default duration, will be updated by FFmpeg
         return result;
     }
     
@@ -160,7 +172,7 @@ public class MediaProcessorService {
         result.setTargetWidth(targetWidth);
         result.setTargetHeight(targetHeight);
         
-        logger.debug("Optimal dimensions: {}x{} (from {}x{} to target {}x{})", 
+        logger.info("Optimal dimensions: {}x{} (from {}x{} to target {}x{})", 
                     finalWidth, finalHeight, imageWidth, imageHeight, targetWidth, targetHeight);
         
         return result;

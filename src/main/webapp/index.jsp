@@ -881,7 +881,7 @@
                         progressFill.textContent = Math.round(progress) + '%';
                         
                         if (status === 'PROCESSING') {
-                            progressMessage.innerHTML = '<span class="processing-icon">🎬</span> Converting your video with FFmpeg... <span class="uploading-animation"></span>';
+                            progressMessage.innerHTML = '<span class="processing-icon">🎬</span> Processing! Adding audio to photo... <span class="uploading-animation"></span>';
                         } else if (status === 'COMPLETED') {
                             clearInterval(pollingInterval);
                             pollingInterval = null;
