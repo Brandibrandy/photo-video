@@ -1,7 +1,4 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.UUID" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,712 +6,546 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Photo to Video Converter - Add Audio to Photo</title>
     
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <style>
-        /* Hero Section */
-        .hero {
-            text-align: center;
-            margin-bottom: 3rem;
-            animation: fadeInDown 0.8s ease;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
         
-        .hero h1 {
-            font-size: 3rem;
-            font-weight: 800;
+        body {
+            font-family: 'Inter', sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 1rem;
+            min-height: 100vh;
+            padding: 20px;
         }
         
-        .hero p {
-            font-size: 1.125rem;
-            color: #4b5563;
-            max-width: 600px;
+        .container {
+            max-width: 1200px;
             margin: 0 auto;
-        }
-        
-        /* Upload Sections Grid */
-        .upload-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin-bottom: 2rem;
-        }
-        
-        /* Upload Cards */
-        .upload-card {
             background: white;
             border-radius: 24px;
-            padding: 2rem;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
-            cursor: pointer;
-            border: 2px dashed #e5e7eb;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
             text-align: center;
-            animation: fadeInUp 0.8s ease;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .upload-card {
+            border: 2px dashed #ddd;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
         }
         
         .upload-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
             border-color: #667eea;
+            background: #f8f9ff;
         }
         
         .upload-card.drag-over {
             border-color: #667eea;
-            background: rgba(102, 126, 234, 0.05);
+            background: #e8ebff;
             transform: scale(1.02);
         }
         
         .upload-icon {
-            width: 80px;
-            height: 80px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 1rem;
-            font-size: 2.5rem;
-            color: white;
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 20px;
         }
         
         .upload-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
-            color: #1f2937;
+            margin-bottom: 10px;
+            color: #333;
         }
         
         .upload-card p {
-            color: #6b7280;
-            margin-bottom: 1rem;
+            color: #666;
+            font-size: 14px;
         }
         
         .file-info {
-            background: #f3f4f6;
-            border-radius: 12px;
-            padding: 0.75rem;
-            margin-top: 1rem;
-            font-size: 0.875rem;
-            color: #4b5563;
-            word-break: break-all;
-        }
-        
-        .file-info i {
-            margin-right: 0.5rem;
-        }
-        
-        .remove-file {
-            background: #fee2e2;
-            color: #dc2626;
-            border: none;
-            padding: 0.25rem 0.75rem;
-            border-radius: 999px;
-            cursor: pointer;
-            font-size: 0.75rem;
-            margin-top: 0.5rem;
-            transition: all 0.3s ease;
-        }
-        
-        .remove-file:hover {
-            background: #dc2626;
-            color: white;
-        }
-        
-        /* Hidden file input */
-        .hidden-input {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            font-size: 14px;
             display: none;
         }
         
-        /* Convert Button */
-        .convert-section {
-            text-align: center;
-            margin: 2rem 0;
-            animation: fadeInUp 1s ease;
+        .file-info.show {
+            display: block;
+        }
+        
+        .file-info i {
+            color: #28a745;
+            margin-right: 5px;
+        }
+        
+        .remove-file {
+            margin-top: 8px;
+            padding: 4px 12px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .remove-file:hover {
+            background: #c82333;
         }
         
         .convert-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            padding: 1rem 3rem;
-            font-size: 1.125rem;
+            border-radius: 12px;
+            font-size: 18px;
             font-weight: 600;
-            border-radius: 999px;
             cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+            transition: transform 0.2s;
+            margin-bottom: 20px;
         }
         
         .convert-btn:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
         }
         
         .convert-btn:disabled {
-            opacity: 0.6;
+            opacity: 0.5;
             cursor: not-allowed;
-            transform: none;
         }
         
-        /* Progress Section */
         .progress-section {
-            background: white;
-            border-radius: 24px;
-            padding: 2rem;
-            margin-top: 2rem;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             display: none;
-            animation: fadeInUp 0.6s ease;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
         }
         
-        .progress-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-        
-        .progress-status {
-            font-weight: 600;
-            color: #667eea;
-        }
-        
-        .progress-percent {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: #667eea;
-        }
-        
-        .progress-bar-container {
-            background: #e5e7eb;
-            border-radius: 999px;
-            height: 1rem;
-            overflow: hidden;
-            margin-bottom: 1rem;
+        .progress-section.show {
+            display: block;
         }
         
         .progress-bar {
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
             width: 0%;
             height: 100%;
-            transition: width 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .progress-bar::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            right: 0;
-            background: linear-gradient(90deg, 
-                rgba(255,255,255,0.2) 0%,
-                rgba(255,255,255,0.4) 50%,
-                rgba(255,255,255,0.2) 100%);
-            animation: shimmer 1.5s infinite;
-        }
-        
-        @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        
-        .progress-message {
-            color: #6b7280;
-            font-size: 0.875rem;
-            text-align: center;
-        }
-        
-        /* Download Section */
-        .download-section {
-            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-            border-radius: 24px;
-            padding: 2rem;
-            margin-top: 2rem;
-            text-align: center;
-            display: none;
-            animation: fadeInUp 0.6s ease;
-        }
-        
-        .download-section h3 {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             color: white;
-            margin-bottom: 1rem;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .download-section {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #d4edda;
+            border-radius: 12px;
+        }
+        
+        .download-section.show {
+            display: block;
         }
         
         .download-btn {
-            background: white;
-            color: #38a169;
-            border: none;
-            padding: 1rem 2rem;
-            font-size: 1.125rem;
-            font-weight: 600;
-            border-radius: 999px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
+            display: inline-block;
+            padding: 12px 30px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-top: 10px;
+            transition: transform 0.2s;
         }
         
         .download-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            background: #218838;
         }
         
-        /* Features Section */
-        .features {
-            margin-top: 4rem;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 2rem;
-            animation: fadeInUp 1.2s ease;
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
         }
         
-        .feature {
-            text-align: center;
-            padding: 1.5rem;
+        .toast.show {
+            display: block;
+            animation: slideIn 0.3s ease;
         }
         
-        .feature-icon {
-            width: 60px;
-            height: 60px;
-            background: rgba(102, 126, 234, 0.1);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 1rem;
-            font-size: 1.5rem;
-            color: #667eea;
+        .toast.success {
+            border-left: 4px solid #28a745;
         }
         
-        .feature h4 {
-            margin-bottom: 0.5rem;
-            color: #1f2937;
+        .toast.error {
+            border-left: 4px solid #dc3545;
         }
         
-        .feature p {
-            color: #6b7280;
-            font-size: 0.875rem;
-        }
-        
-        /* Animations */
-        @keyframes fadeInDown {
+        @keyframes slideIn {
             from {
+                transform: translateX(100%);
                 opacity: 0;
-                transform: translateY(-20px);
             }
             to {
+                transform: translateX(0);
                 opacity: 1;
-                transform: translateY(0);
             }
         }
         
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
-        
-        /* Responsive */
         @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2rem;
-            }
-            
             .upload-grid {
                 grid-template-columns: 1fr;
             }
             
-            .upload-card {
-                padding: 1.5rem;
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
             }
         }
     </style>
 </head>
 <body>
-
-<%
-    // Generate unique session ID for this page view
-    String sessionId = session.getId();
-    pageContext.setAttribute("sessionId", sessionId);
-%>
-
-<div class="hero animate__animated animate__fadeInDown">
-    <h1>Add Audio to Your Photos</h1>
-    <p>Transform your memories into beautiful videos with background music. Simple, fast, and completely free!</p>
-</div>
-
-<div class="upload-grid">
-    <!-- Photo Upload Card -->
-    <div class="upload-card" id="photoCard">
-        <div class="upload-icon">
-            <i class="fas fa-image"></i>
+    <div class="container">
+        <h1>🎬 Photo to Video Converter</h1>
+        <p class="subtitle">Add audio to your photos and create beautiful videos instantly!</p>
+        
+        <div class="upload-grid">
+            <!-- Photo Upload Card -->
+            <div class="upload-card" id="photoCard">
+                <div class="upload-icon">
+                    <i class="fas fa-image"></i>
+                </div>
+                <h3>Upload Photo</h3>
+                <p>Click or drag & drop (JPEG, PNG, GIF, BMP, Max 50MB)</p>
+                <div class="file-info" id="photoInfo"></div>
+            </div>
+            
+            <!-- Audio Upload Card -->
+            <div class="upload-card" id="audioCard">
+                <div class="upload-icon">
+                    <i class="fas fa-music"></i>
+                </div>
+                <h3>Upload Audio</h3>
+                <p>Click or drag & drop (MP3, WAV, M4A, OGG, Max 100MB)</p>
+                <div class="file-info" id="audioInfo"></div>
+            </div>
         </div>
-        <h3>Upload Photo</h3>
-        <p>Drag & drop or click to select</p>
-        <p style="font-size: 0.75rem; color: #9ca3af;">JPEG, PNG, GIF, BMP (Max 50MB)</p>
-        <div id="photoInfo" class="file-info" style="display: none;">
-            <i class="fas fa-check-circle" style="color: #48bb78;"></i>
-            <span id="photoName"></span>
-            <div><button class="remove-file" onclick="removeFile('photo')">Remove</button></div>
+        
+        <button class="convert-btn" id="convertBtn" disabled>🎵 Create Video</button>
+        
+        <div class="progress-section" id="progressSection">
+            <h3>Processing Your Video...</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            <p id="progressMessage" style="text-align: center; margin-top: 10px;"></p>
+        </div>
+        
+        <div class="download-section" id="downloadSection">
+            <h3>✅ Video Created Successfully!</h3>
+            <a href="#" class="download-btn" id="downloadBtn">
+                <i class="fas fa-download"></i> Download Video
+            </a>
+            <p style="margin-top: 10px; font-size: 14px;">Click the button above to save your video</p>
         </div>
     </div>
     
-    <!-- Audio Upload Card -->
-    <div class="upload-card" id="audioCard">
-        <div class="upload-icon">
-            <i class="fas fa-music"></i>
-        </div>
-        <h3>Upload Audio</h3>
-        <p>Drag & drop or click to select</p>
-        <p style="font-size: 0.75rem; color: #9ca3af;">MP3, WAV, M4A, OGG (Max 100MB)</p>
-        <div id="audioInfo" class="file-info" style="display: none;">
-            <i class="fas fa-check-circle" style="color: #48bb78;"></i>
-            <span id="audioName"></span>
-            <div><button class="remove-file" onclick="removeFile('audio')">Remove</button></div>
-        </div>
-    </div>
-</div>
-
-<!-- Hidden file inputs -->
-<input type="file" id="photoInput" accept="image/jpeg,image/png,image/gif,image/bmp" class="hidden-input">
-<input type="file" id="audioInput" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg" class="hidden-input">
-
-<!-- Convert Button -->
-<div class="convert-section">
-    <button class="convert-btn" id="convertBtn" onclick="startConversion()" disabled>
-        <i class="fas fa-play"></i> Create Video
-    </button>
-</div>
-
-<!-- Progress Section -->
-<div class="progress-section" id="progressSection">
-    <div class="progress-header">
-        <span class="progress-status" id="progressStatus">Processing...</span>
-        <span class="progress-percent" id="progressPercent">0%</span>
-    </div>
-    <div class="progress-bar-container">
-        <div class="progress-bar" id="progressBar"></div>
-    </div>
-    <div class="progress-message" id="progressMessage">
-        <i class="fas fa-spinner fa-spin"></i> Initializing...
-    </div>
-</div>
-
-<!-- Download Section -->
-<div class="download-section" id="downloadSection">
-    <h3><i class="fas fa-tada"></i> Your Video is Ready!</h3>
-    <button class="download-btn" id="downloadBtn" onclick="downloadVideo()">
-        <i class="fas fa-download"></i> Download Video
-    </button>
-    <p style="color: white; margin-top: 1rem; font-size: 0.875rem;">
-        <i class="fas fa-redo-alt"></i> Create another video by uploading new files
-    </p>
-</div>
-
-<!-- Features Section -->
-<div class="features">
-    <div class="feature">
-        <div class="feature-icon">
-            <i class="fas fa-bolt"></i>
-        </div>
-        <h4>Lightning Fast</h4>
-        <p>Powered by FFmpeg for optimal performance</p>
-    </div>
-    <div class="feature">
-        <div class="feature-icon">
-            <i class="fas fa-lock"></i>
-        </div>
-        <h4>Secure & Private</h4>
-        <p>Files are automatically deleted after processing</p>
-    </div>
-    <div class="feature">
-        <div class="feature-icon">
-            <i class="fas fa-infinity"></i>
-        </div>
-        <h4>No Limits</h4>
-        <p>Unlimited conversions with no watermarks</p>
-    </div>
-</div>
-
-<script>
-    let currentRequestId = null;
-    let pollingInterval = null;
-    let photoFile = null;
-    let audioFile = null;
+    <div class="toast" id="toast"></div>
     
-    // Setup drag and drop
-    function setupDragAndDrop(cardId, inputId, type) {
-        const card = document.getElementById(cardId);
-        const input = document.getElementById(inputId);
-        
-        card.addEventListener('click', () => input.click());
-        
-        card.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            card.classList.add('drag-over');
-        });
-        
-        card.addEventListener('dragleave', () => {
-            card.classList.remove('drag-over');
-        });
-        
-        card.addEventListener('drop', (e) => {
-            e.preventDefault();
-            card.classList.remove('drag-over');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                handleFile(files[0], type);
-            }
-        });
-        
-        input.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFile(e.target.files[0], type);
-            }
-        });
-    }
+    <input type="file" id="photoInput" accept="image/jpeg,image/png,image/gif,image/bmp" style="display:none">
+    <input type="file" id="audioInput" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg" style="display:none">
     
-    // Handle file selection
-    function handleFile(file, type) {
-        const maxSizes = {
-            photo: 50 * 1024 * 1024,
-            audio: 100 * 1024 * 1024
-        };
+    <script>
+        let photoFile = null;
+        let audioFile = null;
+        let currentRequestId = null;
+        let pollingInterval = null;
         
-        const validTypes = {
-            photo: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp'],
-            audio: ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/ogg']
-        };
-        
-        if (file.size > maxSizes[type]) {
-            showToast(`File too large! Maximum ${maxSizes[type] / (1024*1024)}MB`, 'error');
-            return;
-        }
-        
-        if (!validTypes[type].includes(file.type)) {
-            showToast(`Invalid file type for ${type}!`, 'error');
-            return;
-        }
-        
-        if (type === 'photo') {
-            photoFile = file;
-            document.getElementById('photoName').innerHTML = `<i class="fas fa-image"></i> ${file.name} (${formatBytes(file.size)})`;
-            document.getElementById('photoInfo').style.display = 'block';
-            document.getElementById('photoCard').style.borderColor = '#48bb78';
-        } else {
-            audioFile = file;
-            document.getElementById('audioName').innerHTML = `<i class="fas fa-music"></i> ${file.name} (${formatBytes(file.size)})`;
-            document.getElementById('audioInfo').style.display = 'block';
-            document.getElementById('audioCard').style.borderColor = '#48bb78';
-        }
-        
-        checkReadyToConvert();
-    }
-    
-    // Remove file
-    function removeFile(type) {
-        if (type === 'photo') {
-            photoFile = null;
-            document.getElementById('photoInfo').style.display = 'none';
-            document.getElementById('photoInput').value = '';
-            document.getElementById('photoCard').style.borderColor = '#e5e7eb';
-        } else {
-            audioFile = null;
-            document.getElementById('audioInfo').style.display = 'none';
-            document.getElementById('audioInput').value = '';
-            document.getElementById('audioCard').style.borderColor = '#e5e7eb';
-        }
-        
-        checkReadyToConvert();
-        
-        // Reset UI if both files removed
-        if (!photoFile && !audioFile) {
-            resetUI();
-        }
-    }
-    
-    // Check if ready to convert
-    function checkReadyToConvert() {
+        // DOM Elements
+        const photoCard = document.getElementById('photoCard');
+        const audioCard = document.getElementById('audioCard');
+        const photoInput = document.getElementById('photoInput');
+        const audioInput = document.getElementById('audioInput');
+        const photoInfo = document.getElementById('photoInfo');
+        const audioInfo = document.getElementById('audioInfo');
         const convertBtn = document.getElementById('convertBtn');
-        if (photoFile && audioFile) {
-            convertBtn.disabled = false;
-            convertBtn.style.animation = 'pulse 2s infinite';
-        } else {
-            convertBtn.disabled = true;
-            convertBtn.style.animation = 'none';
-        }
-    }
-    
-    // Format bytes
-    function formatBytes(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-    
-    // Start conversion
-    async function startConversion() {
-        if (!photoFile || !audioFile) {
-            showToast('Please select both photo and audio files!', 'error');
-            return;
-        }
+        const progressSection = document.getElementById('progressSection');
+        const progressFill = document.getElementById('progressFill');
+        const progressMessage = document.getElementById('progressMessage');
+        const downloadSection = document.getElementById('downloadSection');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const toast = document.getElementById('toast');
         
-        resetUI();
-        showProgress();
+        // Setup click handlers
+        photoCard.addEventListener('click', () => photoInput.click());
+        audioCard.addEventListener('click', () => audioInput.click());
         
-        const formData = new FormData();
-        formData.append('photo', photoFile);
-        formData.append('audio', audioFile);
+        // Setup drag and drop for photo card
+        setupDragAndDrop(photoCard, photoInput, 'photo');
+        setupDragAndDrop(audioCard, audioInput, 'audio');
         
-        try {
-            const response = await fetch('/photo-to-video/api/upload', {
-                method: 'POST',
-                body: formData
+        // File input handlers
+        photoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0], 'photo');
+            }
+        });
+        
+        audioInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0], 'audio');
+            }
+        });
+        
+        // Convert button handler
+        convertBtn.addEventListener('click', startConversion);
+        
+        function setupDragAndDrop(card, input, type) {
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                card.classList.add('drag-over');
             });
             
-            const data = await response.json();
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over');
+            });
             
-            if (data.success) {
-                currentRequestId = data.data.requestId;
-                showToast('Files uploaded successfully! Processing started.', 'success');
-                startPolling();
-            } else {
-                throw new Error(data.error || 'Upload failed');
-            }
-        } catch (error) {
-            showToast('Upload failed: ' + error.message, 'error');
-            hideProgress();
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                card.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0], type);
+                }
+            });
         }
-    }
-    
-    // Start polling for status
-    function startPolling() {
-        if (pollingInterval) clearInterval(pollingInterval);
         
-        pollingInterval = setInterval(async () => {
+        function handleFileSelect(file, type) {
+            if (!file) return;
+            
+            const maxSizes = {
+                photo: 50 * 1024 * 1024,
+                audio: 100 * 1024 * 1024
+            };
+            
+            const validTypes = {
+                photo: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp'],
+                audio: ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/ogg']
+            };
+            
+            // Validate file size
+            if (file.size > maxSizes[type]) {
+                showToast(`File too large! Max ${maxSizes[type] / (1024*1024)}MB`, 'error');
+                return;
+            }
+            
+            // Validate file type
+            if (!validTypes[type].includes(file.type)) {
+                showToast(`Invalid file type for ${type}! Please check supported formats.`, 'error');
+                return;
+            }
+            
+            if (type === 'photo') {
+                photoFile = file;
+                photoInfo.innerHTML = `
+                    <i class="fas fa-check-circle"></i> ${file.name} (${formatBytes(file.size)})
+                    <div><button class="remove-file" onclick="removeFile('photo')">Remove</button></div>
+                `;
+                photoInfo.classList.add('show');
+                photoCard.style.borderColor = '#28a745';
+            } else {
+                audioFile = file;
+                audioInfo.innerHTML = `
+                    <i class="fas fa-check-circle"></i> ${file.name} (${formatBytes(file.size)})
+                    <div><button class="remove-file" onclick="removeFile('audio')">Remove</button></div>
+                `;
+                audioInfo.classList.add('show');
+                audioCard.style.borderColor = '#28a745';
+            }
+            
+            checkReadyToConvert();
+        }
+        
+        function removeFile(type) {
+            if (type === 'photo') {
+                photoFile = null;
+                photoInfo.classList.remove('show');
+                photoInfo.innerHTML = '';
+                photoInput.value = '';
+                photoCard.style.borderColor = '#ddd';
+            } else {
+                audioFile = null;
+                audioInfo.classList.remove('show');
+                audioInfo.innerHTML = '';
+                audioInput.value = '';
+                audioCard.style.borderColor = '#ddd';
+            }
+            checkReadyToConvert();
+        }
+        
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function checkReadyToConvert() {
+            convertBtn.disabled = !(photoFile && audioFile);
+        }
+        
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        async function startConversion() {
+            if (!photoFile || !audioFile) {
+                showToast('Please select both photo and audio files!', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('photo', photoFile);
+            formData.append('audio', audioFile);
+            
+            convertBtn.disabled = true;
+            progressSection.classList.add('show');
+            downloadSection.classList.remove('show');
+            progressFill.style.width = '0%';
+            progressFill.textContent = '0%';
+            progressMessage.textContent = 'Uploading files...';
+            
             try {
-                const response = await fetch(`/photo-to-video/api/status?requestId=${currentRequestId}`);
+                const response = await fetch('${pageContext.request.contextPath}/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
                 const data = await response.json();
                 
                 if (data.success) {
-                    const status = data.data.status;
-                    const progress = data.data.progress;
-                    
-                    updateProgress(progress, status, data.data.statusDisplay);
-                    
-                    if (status === 'COMPLETED') {
-                        clearInterval(pollingInterval);
-                        pollingInterval = null;
-                        showDownload(data.data.downloadUrl, data.data.filename);
-                    } else if (status === 'FAILED') {
-                        clearInterval(pollingInterval);
-                        pollingInterval = null;
-                        showToast('Processing failed: ' + (data.data.errorMessage || 'Unknown error'), 'error');
-                        hideProgress();
-                    }
+                    currentRequestId = data.data.requestId;
+                    showToast('Files uploaded! Processing started...', 'success');
+                    startPolling();
+                } else {
+                    throw new Error(data.error || 'Upload failed');
                 }
             } catch (error) {
-                console.error('Polling error:', error);
+                console.error('Upload error:', error);
+                showToast('Upload failed: ' + error.message, 'error');
+                convertBtn.disabled = false;
+                progressSection.classList.remove('show');
             }
-        }, 2000);
-    }
-    
-    // Update progress UI
-    function updateProgress(progress, status, statusDisplay) {
-        const progressPercent = Math.round(progress);
-        document.getElementById('progressBar').style.width = `${progressPercent}%`;
-        document.getElementById('progressPercent').textContent = `${progressPercent}%`;
-        document.getElementById('progressStatus').textContent = statusDisplay;
-        
-        const messages = {
-            'PENDING': 'Preparing files...',
-            'UPLOADING': 'Uploading files...',
-            'PROCESSING': 'Creating your video with FFmpeg...',
-            'COMPLETED': 'Processing complete!'
-        };
-        
-        const message = messages[status] || 'Processing...';
-        document.getElementById('progressMessage').innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${message}`;
-        
-        if (status === 'PROCESSING') {
-            document.getElementById('progressMessage').innerHTML = `<i class="fas fa-film"></i> ${message} (${progressPercent}%)`;
-        }
-    }
-    
-    // Show download section
-    function showDownload(downloadUrl, filename) {
-        document.getElementById('progressSection').style.display = 'none';
-        document.getElementById('downloadSection').style.display = 'block';
-        document.getElementById('downloadBtn').setAttribute('data-url', downloadUrl);
-        document.getElementById('downloadBtn').setAttribute('data-filename', filename);
-        
-        showToast('Video created successfully! Click download to save.', 'success');
-    }
-    
-    // Download video
-    function downloadVideo() {
-        const downloadUrl = document.getElementById('downloadBtn').getAttribute('data-url');
-        if (downloadUrl) {
-            window.location.href = downloadUrl;
-        }
-    }
-    
-    // Show progress section
-    function showProgress() {
-        document.getElementById('progressSection').style.display = 'block';
-        document.getElementById('downloadSection').style.display = 'none';
-        document.getElementById('convertBtn').disabled = true;
-        updateProgress(0, 'PENDING', 'Pending');
-    }
-    
-    // Hide progress section
-    function hideProgress() {
-        document.getElementById('progressSection').style.display = 'none';
-        document.getElementById('convertBtn').disabled = false;
-    }
-    
-    // Reset UI
-    function resetUI() {
-        if (pollingInterval) {
-            clearInterval(pollingInterval);
-            pollingInterval = null;
         }
         
-        currentRequestId = null;
-        document.getElementById('progressSection').style.display = 'none';
-        document.getElementById('downloadSection').style.display = 'none';
-    }
-    
-    // Initialize drag and drop
-    setupDragAndDrop('photoCard', 'photoInput', 'photo');
-    setupDragAndDrop('audioCard', 'audioInput', 'audio');
-    
-    // Check for existing session on page load
-    window.addEventListener('load', () => {
-        // Optional: Check for existing processing job
-        console.log('PhotoToVideo ready! Drag and drop your files.');
-    });
-</script>
-
+        function startPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            
+            pollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${pageContext.request.contextPath}/api/status?requestId=${currentRequestId}`);
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const progress = data.data.progress || 0;
+                        const status = data.data.status;
+                        
+                        progressFill.style.width = `${progress}%`;
+                        progressFill.textContent = `${Math.round(progress)}%`;
+                        
+                        if (status === 'PROCESSING') {
+                            progressMessage.textContent = 'Converting your video with FFmpeg...';
+                        } else if (status === 'COMPLETED') {
+                            clearInterval(pollingInterval);
+                            pollingInterval = null;
+                            progressMessage.textContent = 'Complete!';
+                            showToast('Video created successfully!', 'success');
+                            
+                            setTimeout(() => {
+                                downloadBtn.href = `${pageContext.request.contextPath}/api/download?requestId=${currentRequestId}`;
+                                progressSection.classList.remove('show');
+                                downloadSection.classList.add('show');
+                                convertBtn.disabled = false;
+                            }, 1000);
+                        } else if (status === 'FAILED') {
+                            clearInterval(pollingInterval);
+                            pollingInterval = null;
+                            showToast('Processing failed: ' + (data.data.errorMessage || 'Unknown error'), 'error');
+                            progressSection.classList.remove('show');
+                            convertBtn.disabled = false;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }, 2000);
+        }
+        
+        // Remove file functions globally accessible
+        window.removeFile = removeFile;
+    </script>
 </body>
 </html>
