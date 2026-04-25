@@ -230,6 +230,43 @@
             font-size: 14px;
         }
         
+        /* Image Preview Styles */
+        .image-preview {
+            margin: 15px auto;
+            display: none;
+            text-align: center;
+        }
+        
+        .image-preview img {
+            max-width: 200px;
+            max-height: 150px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        
+        .image-preview img:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Audio Player Styles */
+        .audio-player {
+            margin: 15px auto;
+            display: none;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .audio-player audio {
+            width: 100%;
+            border-radius: 8px;
+            outline: none;
+        }
+        
+        .audio-player audio::-webkit-media-controls-panel {
+            background: #f0f0f0;
+        }
+        
         .file-info {
             margin-top: 15px;
             padding: 10px;
@@ -557,6 +594,15 @@
                 flex-direction: column;
                 text-align: center;
             }
+            
+            .image-preview img {
+                max-width: 150px;
+                max-height: 120px;
+            }
+            
+            .audio-player {
+                max-width: 250px;
+            }
         }
     </style>
 </head>
@@ -593,6 +639,12 @@
                 </div>
                 <h3>Upload Photo</h3>
                 <p>Click or drag & drop (JPEG, PNG, GIF, BMP, Max 50MB)</p>
+                
+                <!-- Image Preview Container -->
+                <div class="image-preview" id="imagePreview">
+                    <img id="previewImg" alt="Image preview">
+                </div>
+                
                 <div class="file-info" id="photoInfo">
                     <div class="file-name"></div>
                     <button class="remove-file" onclick="removePhoto()" style="display:none;">Remove</button>
@@ -606,6 +658,15 @@
                 </div>
                 <h3>Upload Audio</h3>
                 <p>Click or drag & drop (MP3, WAV, M4A, OGG, Max 100MB)</p>
+                
+                <!-- Audio Player Container -->
+                <div class="audio-player" id="audioPlayer">
+                    <audio id="audioPreview" controls preload="metadata">
+                        <source id="audioSource" src="">
+                        Your browser does not support the audio element.
+                    </audio>
+                </div>
+                
                 <div class="file-info" id="audioInfo">
                     <div class="file-name"></div>
                     <button class="remove-file" onclick="removeAudio()" style="display:none;">Remove</button>
@@ -684,6 +745,13 @@
         const downloadBtn = document.getElementById('downloadBtn');
         const toast = document.getElementById('toast');
         
+        // New elements for preview
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioPreview = document.getElementById('audioPreview');
+        const audioSource = document.getElementById('audioSource');
+        
         photoCard.addEventListener('click', () => photoInput.click());
         audioCard.addEventListener('click', () => audioInput.click());
         
@@ -753,6 +821,16 @@
                 photoInfo.classList.add('show');
                 photoRemoveBtn.style.display = 'inline-block';
                 photoCard.style.borderColor = '#28a745';
+                
+                // Show image preview
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    previewImg.style.animation = 'fadeInUp 0.3s ease';
+                };
+                reader.readAsDataURL(file);
+                
                 showToast('Photo uploaded successfully!', 'success');
             } else {
                 audioFile = file;
@@ -760,6 +838,13 @@
                 audioInfo.classList.add('show');
                 audioRemoveBtn.style.display = 'inline-block';
                 audioCard.style.borderColor = '#28a745';
+                
+                // Show audio player with preview
+                const audioUrl = URL.createObjectURL(file);
+                audioSource.src = audioUrl;
+                audioPreview.load();
+                audioPlayer.style.display = 'block';
+                
                 showToast('Audio uploaded successfully!', 'success');
             }
             
@@ -773,6 +858,11 @@
             photoRemoveBtn.style.display = 'none';
             photoInput.value = '';
             photoCard.style.borderColor = '#ddd';
+            
+            // Hide image preview
+            imagePreview.style.display = 'none';
+            previewImg.src = '';
+            
             checkReadyToConvert();
             resetUI();
             showToast('Photo removed', 'info');
@@ -785,6 +875,15 @@
             audioRemoveBtn.style.display = 'none';
             audioInput.value = '';
             audioCard.style.borderColor = '#ddd';
+            
+            // Hide audio player and revoke URL
+            audioPlayer.style.display = 'none';
+            if (audioSource.src) {
+                URL.revokeObjectURL(audioSource.src);
+                audioSource.src = '';
+            }
+            audioPreview.load();
+            
             checkReadyToConvert();
             resetUI();
             showToast('Audio removed', 'info');
