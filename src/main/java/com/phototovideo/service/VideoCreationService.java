@@ -23,13 +23,11 @@ public class VideoCreationService {
     // In-memory job storage
     private static final ConcurrentHashMap<String, MediaRequest> jobStore = new ConcurrentHashMap<>();
     
-    // Thread pool for video processing
-    private static final ExecutorService executorService = Executors.newFixedThreadPool(
-        Runtime.getRuntime().availableProcessors()
-    );
+    // Single thread executor to prevent resource exhaustion
+    private static final ExecutorService executorService = Executors.newSingleThreadExecutor();
     
-    // Default video dimensions
-    private static final int DEFAULT_VIDEO_WIDTH = 1280;
+    // Default video dimensions (optimized for performance)
+    private static final int DEFAULT_VIDEO_WIDTH = 720;
     private static final int DEFAULT_VIDEO_HEIGHT = 720;
     
     /**
@@ -82,14 +80,14 @@ public class VideoCreationService {
         request.setProgress(15.0);
         jobStore.put(request.getRequestId(), request);
         
-        // Get audio duration for progress tracking (no cap)
+        // Get audio duration for progress tracking
         long totalDuration = 0;
         try {
             totalDuration = FFmpegUtil.getAudioDuration(audioFile);
             logger.info("Audio duration: {} seconds", totalDuration);
         } catch (Exception e) {
             logger.warn("Could not detect audio duration, using default", e);
-            totalDuration = 30; // Default fallback
+            totalDuration = 30;
         }
         
         final long finalDuration = totalDuration;
@@ -116,33 +114,22 @@ public class VideoCreationService {
         final int videoWidth = request.getVideoWidth();
         final int videoHeight = request.getVideoHeight();
         
-        // Use optimized video creation
+        // Use the main createVideo method (not createVideoReliable)
         boolean success = false;
-        CompletableFuture<Boolean> ffmpegFuture = CompletableFuture.supplyAsync(() -> {
-            try {
-                return FFmpegUtil.createVideoOptimized(
-                    finalPhotoFile,
-                    finalAudioFile,
-                    finalOutputFile,
-                    videoWidth,
-                    videoHeight,
-                    callback
-                );
-            } catch (Exception e) {
-                logger.error("FFmpeg execution error", e);
-                return false;
-            }
-        });
         
         try {
-            // Wait for FFmpeg to complete with extended timeout (5 minutes for long files)
-            success = ffmpegFuture.get(300, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            ffmpegFuture.cancel(true);
-            logger.error("FFmpeg processing timed out after 300 seconds");
-            throw new IOException("Processing timeout - the server took too long. Please try again.");
+            // Call the main createVideo method with callback
+            success = FFmpegUtil.createVideo(
+                finalPhotoFile,
+                finalAudioFile,
+                finalOutputFile,
+                videoWidth,
+                videoHeight,
+                callback
+            );
+            
         } catch (Exception e) {
-            logger.error("FFmpeg processing error", e);
+            logger.error("FFmpeg execution error", e);
             throw new IOException("FFmpeg processing error: " + e.getMessage());
         }
         
@@ -155,11 +142,25 @@ public class VideoCreationService {
             throw new IOException("Output file is empty or missing");
         }
         
+        // Verify video is playable
+        try {
+            FFmpegUtil.VideoInfo info = FFmpegUtil.getVideoInfo(outputFile);
+            if (info.durationSeconds > 0 && info.width > 0) {
+                logger.info("✓ Video verification passed: {} seconds, {}x{}, size: {} bytes", 
+                           info.durationSeconds, info.width, info.height, outputFile.length());
+            } else {
+                logger.warn("⚠ Video has invalid duration or resolution: duration={}, {}x{}", 
+                           info.durationSeconds, info.width, info.height);
+            }
+        } catch (Exception e) {
+            logger.warn("Could not verify video: {}", e.getMessage());
+        }
+        
         request.setProgress(100.0);
         request.setStatus(MediaRequest.RequestStatus.COMPLETED);
         jobStore.put(request.getRequestId(), request);
         
-        logger.info("Video created successfully: {} ({} bytes)", 
+        logger.info("✓ Video created successfully: {} ({} bytes)", 
                    request.getOutputPath(), outputFile.length());
         return request;
     }

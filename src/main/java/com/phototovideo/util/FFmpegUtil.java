@@ -14,7 +14,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility class for FFmpeg operations - OPTIMIZED for performance with NO artificial limits
+ * Utility class for FFmpeg operations - PROPER VIDEO ENCODING
+ * Creates playable videos with photo and audio
  */
 public class FFmpegUtil {
     private static final Logger logger = LoggerFactory.getLogger(FFmpegUtil.class);
@@ -89,11 +90,9 @@ public class FFmpegUtil {
             double seconds = Double.parseDouble(matcher.group(3));
             long totalSeconds = (long) (hours * 3600 + minutes * 60 + seconds);
             
-            // Log the duration but DO NOT cap it
             logger.info("Detected audio duration: {} seconds ({} hours, {} minutes, {} seconds)", 
                        totalSeconds, hours, minutes, (long)seconds);
             
-            // NO LIMIT - return actual duration
             return totalSeconds;
         }
         
@@ -102,18 +101,20 @@ public class FFmpegUtil {
     }
     
     /**
-     * OPTIMIZED: Create video from photo and audio with FAST encoding
-     * NO artificial limits - handles any duration
+     * MAIN METHOD: Create video from photo and audio - PROPER ENCODING FOR PLAYBACK
+     * This creates a playable video with photo and audio
      */
-    public static boolean createVideoOptimized(File photoFile, File audioFile, File outputFile, 
-                                              int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
+    public static boolean createVideo(File photoFile, File audioFile, File outputFile, 
+                                     int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
         
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
         
-        // Input photo (loop it to match audio duration)
+        // Input photo with proper framerate (CRITICAL for video)
         command.add("-loop");
         command.add("1");
+        command.add("-framerate");
+        command.add("30");           // 30 FPS - standard framerate
         command.add("-i");
         command.add(photoFile.getAbsolutePath());
         
@@ -121,37 +122,43 @@ public class FFmpegUtil {
         command.add("-i");
         command.add(audioFile.getAbsolutePath());
         
-        // FAST video codec settings (optimized but no time limits)
+        // Video codec settings - PROPER encoding for playback
         command.add("-c:v");
         command.add("libx264");
         command.add("-preset");
-        command.add("ultrafast");     // Fastest encoding
-        command.add("-tune");
-        command.add("stillimage");
+        command.add("medium");        // Good balance of speed and quality
+        command.add("-pix_fmt");
+        command.add("yuv420p");       // CRITICAL: Required for web playback
         command.add("-crf");
-        command.add("28");            // Balance of quality/speed
+        command.add("23");            // Good quality
+        command.add("-movflags");
+        command.add("+faststart");    // CRITICAL: For web streaming
         
-        // Scale video to desired dimensions
+        // Video filter: scale, pad, and set framerate
         command.add("-vf");
-        command.add(String.format("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
+        command.add(String.format("fps=30,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
                 width, height, width, height));
         
-        // Audio codec settings - good quality
+        // Audio codec settings
         command.add("-c:a");
         command.add("aac");
         command.add("-b:a");
-        command.add("128k");          // Good quality audio
+        command.add("128k");
+        command.add("-ar");
+        command.add("44100");         // Standard sample rate
         
-        // Shortest flag to make video duration match audio
+        // Video duration matching (make video same length as audio)
         command.add("-shortest");
         
         // Output file (overwrite if exists)
         command.add("-y");
         command.add(outputFile.getAbsolutePath());
         
-        // NO timelimit - allow any duration
-        
-        logger.info("Running OPTIMIZED FFmpeg command - processing audio of any duration");
+        logger.info("Creating video with proper encoding settings");
+        logger.info("Input photo: {}", photoFile.getAbsolutePath());
+        logger.info("Input audio: {}", audioFile.getAbsolutePath());
+        logger.info("Output video: {}", outputFile.getAbsolutePath());
+        logger.info("Video dimensions: {}x{}", width, height);
         logger.debug("FFmpeg command: {}", String.join(" ", command));
         
         ProcessBuilder pb = new ProcessBuilder(command);
@@ -160,13 +167,14 @@ public class FFmpegUtil {
         
         // Read output for progress monitoring
         StringBuilder ffmpegOutput = new StringBuilder();
+        
         Thread outputReader = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 Pattern timePattern = Pattern.compile("time=(\\d{2}):(\\d{2}):(\\d{2}\\.\\d{2})");
                 while ((line = reader.readLine()) != null) {
                     ffmpegOutput.append(line).append("\n");
-                    logger.debug("FFmpeg: {}", line);
+                    logger.info("FFmpeg: {}", line);
                     
                     // Parse progress if callback provided
                     if (callback != null) {
@@ -186,7 +194,7 @@ public class FFmpegUtil {
         });
         outputReader.start();
         
-        // Wait for process to complete (extended timeout for long audio)
+        // Wait for process to complete
         boolean completed = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
         
         if (!completed) {
@@ -199,80 +207,94 @@ public class FFmpegUtil {
         outputReader.join();
         
         int exitCode = process.exitValue();
-        boolean success = exitCode == 0 && outputFile.exists() && outputFile.length() > 0;
         
-        if (success) {
-            logger.info("Video created successfully: {} ({} bytes)", 
-                       outputFile.getAbsolutePath(), outputFile.length());
+        // Verify the output file
+        if (exitCode == 0 && outputFile.exists() && outputFile.length() > 0) {
+            // Verify video can be read and is playable
+            try {
+                VideoInfo info = getVideoInfo(outputFile);
+                if (info.durationSeconds > 0 && info.width > 0 && info.height > 0) {
+                    logger.info("✓ VIDEO VERIFIED: duration={}s, resolution={}x{}, size={} bytes", 
+                               info.durationSeconds, info.width, info.height, outputFile.length());
+                    return true;
+                } else {
+                    logger.error("✗ Video verification failed - invalid duration or resolution");
+                    return false;
+                }
+            } catch (Exception e) {
+                logger.error("✗ Video verification error: {}", e.getMessage());
+                return false;
+            }
         } else {
-            logger.error("FFmpeg failed with exit code: {}", exitCode);
-            logger.error("FFmpeg output: {}", ffmpegOutput.toString());
+            logger.error("✗ FFmpeg failed with exit code: {}", exitCode);
+            logger.error("✗ FFmpeg output: {}", ffmpegOutput.toString());
+            return false;
         }
-        
-        return success;
     }
     
     /**
-     * ULTRA FAST: Create video with minimal processing for very long files
+     * SIMPLE METHOD: Create video with minimal settings - Very reliable
      */
-    public static boolean createVideoUltraFast(File photoFile, File audioFile, File outputFile, 
-                                               int width, int height) throws IOException, InterruptedException {
+    public static boolean createVideoSimple(File photoFile, File audioFile, File outputFile, 
+                                           int width, int height) throws IOException, InterruptedException {
         
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
         command.add("-loop");
         command.add("1");
+        command.add("-framerate");
+        command.add("30");
         command.add("-i");
         command.add(photoFile.getAbsolutePath());
         command.add("-i");
         command.add(audioFile.getAbsolutePath());
-        
-        // Minimal settings for maximum speed
         command.add("-c:v");
         command.add("libx264");
         command.add("-preset");
-        command.add("ultrafast");
+        command.add("fast");
+        command.add("-pix_fmt");
+        command.add("yuv420p");
         command.add("-crf");
-        command.add("32");           // Lower quality but faster
+        command.add("23");
         command.add("-vf");
-        command.add(String.format("scale=%d:%d", width, height));
+        command.add(String.format("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
+                width, height, width, height));
         command.add("-c:a");
         command.add("aac");
         command.add("-b:a");
-        command.add("96k");
+        command.add("128k");
         command.add("-shortest");
         command.add("-y");
         command.add(outputFile.getAbsolutePath());
         
-        logger.info("Running ULTRA FAST FFmpeg command for long audio");
-        logger.debug("FFmpeg command: {}", String.join(" ", command));
+        logger.info("Running simple FFmpeg command");
+        logger.info("Command: {}", String.join(" ", command));
         
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(true);
         Process process = pb.start();
         
-        // Extended timeout for ultra fast mode
-        boolean completed = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        
-        if (!completed) {
-            process.destroyForcibly();
-            logger.error("Ultra fast FFmpeg timed out");
-            return false;
+        // Log output
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                logger.info("FFmpeg: {}", line);
+            }
         }
         
-        return process.exitValue() == 0 && outputFile.exists() && outputFile.length() > 0;
+        int exitCode = process.waitFor();
+        
+        if (exitCode == 0 && outputFile.exists() && outputFile.length() > 0) {
+            logger.info("✓ Video created successfully: {} bytes", outputFile.length());
+            return true;
+        } else {
+            logger.error("✗ FFmpeg failed with exit code: {}", exitCode);
+            return false;
+        }
     }
     
     /**
-     * Legacy method - kept for compatibility
-     */
-    public static boolean createVideo(File photoFile, File audioFile, File outputFile, 
-                                     int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
-        return createVideoOptimized(photoFile, audioFile, outputFile, width, height, callback);
-    }
-    
-    /**
-     * Get video information
+     * Get video information (duration, resolution, size)
      */
     public static VideoInfo getVideoInfo(File videoFile) throws IOException, InterruptedException {
         List<String> command = new ArrayList<>();
