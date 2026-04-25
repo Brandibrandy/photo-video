@@ -1,0 +1,108 @@
+# Compiled files
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+.metadata/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# NetBeans
+nbproject/
+nb-configuration.xml
+build/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Logs
+logs/
+*.log
+*.log.gz
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Application specific
+uploads/
+outputs/
+temp/
+/data/
+*.mp4
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.mp3
+*.wav
+*.m4a
+*.ogg
+
+# Environment files
+.env
+.env.local
+.env.production
+.env.development
+
+# Secrets
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# Docker
+docker-compose.override.yml
+
+# Testing
+.surefire/
+.safety-cache/
+.jacoco/
+test-output/
+
+# Backup files
+*.bak
+*.backup
+*.old
+*.orig
+
+# Memory dumps
+heapdump.hprof
+*.hprof
+
+# Config files with sensitive data
+application-secrets.properties
+config-local.properties
