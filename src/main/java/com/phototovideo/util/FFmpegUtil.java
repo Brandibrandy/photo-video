@@ -14,16 +14,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility class for FFmpeg operations
+ * Utility class for FFmpeg operations - OPTIMIZED for low-resource environments
  */
 public class FFmpegUtil {
     private static final Logger logger = LoggerFactory.getLogger(FFmpegUtil.class);
     
-    // FFmpeg command path (can be overridden)
+    // FFmpeg command path
     private static String ffmpegPath = "ffmpeg";
     
-    // Timeout for FFmpeg operations (seconds)
-    private static final int TIMEOUT_SECONDS = 300;
+    // Timeout for FFmpeg operations (seconds) - REDUCED for Render free tier
+    private static final int TIMEOUT_SECONDS = 45;
     
     /**
      * Set custom FFmpeg path
@@ -72,10 +72,10 @@ public class FFmpegUtil {
             }
         }
         
-        boolean completed = process.waitFor(30, TimeUnit.SECONDS);
+        boolean completed = process.waitFor(15, TimeUnit.SECONDS);
         if (!completed) {
             process.destroyForcibly();
-            throw new IOException("FFmpeg timeout while getting audio duration");
+            return 30; // Default 30 seconds if can't detect
         }
         
         // Parse duration from output
@@ -86,17 +86,25 @@ public class FFmpegUtil {
             int hours = Integer.parseInt(matcher.group(1));
             int minutes = Integer.parseInt(matcher.group(2));
             double seconds = Double.parseDouble(matcher.group(3));
-            return (long) (hours * 3600 + minutes * 60 + seconds);
+            long totalSeconds = (long) (hours * 3600 + minutes * 60 + seconds);
+            
+            // Limit to 60 seconds max for free tier
+            if (totalSeconds > 60) {
+                logger.warn("Audio duration {} seconds exceeds 60 second limit, truncating", totalSeconds);
+                return 60;
+            }
+            return totalSeconds;
         }
         
-        throw new IOException("Could not parse audio duration");
+        return 30; // Default fallback
     }
     
     /**
-     * Create video from photo and audio
+     * OPTIMIZED: Create video from photo and audio with FAST encoding
+     * Designed for low-resource environments like Render free tier
      */
-    public static boolean createVideo(File photoFile, File audioFile, File outputFile, 
-                                     int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
+    public static boolean createVideoOptimized(File photoFile, File audioFile, File outputFile, 
+                                              int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
         
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
@@ -111,26 +119,26 @@ public class FFmpegUtil {
         command.add("-i");
         command.add(audioFile.getAbsolutePath());
         
-        // Video codec settings
+        // ULTRA FAST video codec settings for limited resources
         command.add("-c:v");
         command.add("libx264");
         command.add("-preset");
-        command.add("medium");
+        command.add("ultrafast");     // Fastest encoding (was 'medium')
         command.add("-tune");
         command.add("stillimage");
         command.add("-crf");
-        command.add("23");
+        command.add("30");            // Lower quality = faster (was 23)
         
-        // Scale video to desired dimensions
+        // Scale video to desired dimensions (simpler scaling)
         command.add("-vf");
-        command.add(String.format("scale=%d:%d:force_original_aspect_ratio=1,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
+        command.add(String.format("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
                 width, height, width, height));
         
-        // Audio codec settings
+        // Audio codec settings - LOWER BITRATE for speed
         command.add("-c:a");
         command.add("aac");
         command.add("-b:a");
-        command.add("128k");
+        command.add("64k");           // Reduced from 128k
         
         // Shortest flag to make video duration match audio
         command.add("-shortest");
@@ -139,27 +147,51 @@ public class FFmpegUtil {
         command.add("-y");
         command.add(outputFile.getAbsolutePath());
         
-        logger.info("Running FFmpeg command: {}", String.join(" ", command));
+        // Add timeout to prevent hanging
+        command.add("-timelimit");
+        command.add("40");
+        
+        logger.info("Running OPTIMIZED FFmpeg command: {}", String.join(" ", command));
         
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(true);
         Process process = pb.start();
         
-        // Monitor progress
-        Thread monitorThread = null;
-        if (callback != null) {
-            monitorThread = monitorProgress(process, callback);
-        }
+        // Read output for progress monitoring
+        StringBuilder ffmpegOutput = new StringBuilder();
+        Thread outputReader = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                Pattern timePattern = Pattern.compile("time=(\\d{2}):(\\d{2}):(\\d{2}\\.\\d{2})");
+                while ((line = reader.readLine()) != null) {
+                    ffmpegOutput.append(line).append("\n");
+                    logger.debug("FFmpeg: {}", line);
+                    
+                    // Parse progress if callback provided
+                    if (callback != null) {
+                        Matcher matcher = timePattern.matcher(line);
+                        if (matcher.find()) {
+                            int hours = Integer.parseInt(matcher.group(1));
+                            int minutes = Integer.parseInt(matcher.group(2));
+                            double seconds = Double.parseDouble(matcher.group(3));
+                            double currentTime = hours * 3600 + minutes * 60 + seconds;
+                            callback.onProgress(currentTime);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                logger.debug("Error reading FFmpeg output", e);
+            }
+        });
+        outputReader.start();
         
+        // Wait for process with timeout (45 seconds max)
         boolean completed = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        
-        if (monitorThread != null) {
-            monitorThread.interrupt();
-        }
         
         if (!completed) {
             process.destroyForcibly();
             logger.error("FFmpeg process timed out after {} seconds", TIMEOUT_SECONDS);
+            logger.error("FFmpeg output: {}", ffmpegOutput.toString());
             return false;
         }
         
@@ -171,37 +203,67 @@ public class FFmpegUtil {
                        outputFile.getAbsolutePath(), outputFile.length());
         } else {
             logger.error("FFmpeg failed with exit code: {}", exitCode);
+            logger.error("FFmpeg output: {}", ffmpegOutput.toString());
         }
         
         return success;
     }
     
     /**
-     * Monitor FFmpeg progress (parse encoding time)
+     * ULTRA FAST: Create video with minimal processing
+     * Best for very short audio clips (< 30 seconds)
      */
-    private static Thread monitorProgress(Process process, ProgressCallback callback) {
-        Thread thread = new Thread(() -> {
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line;
-                Pattern timePattern = Pattern.compile("time=(\\d{2}):(\\d{2}):(\\d{2}\\.\\d{2})");
-                
-                while ((line = reader.readLine()) != null) {
-                    Matcher matcher = timePattern.matcher(line);
-                    if (matcher.find()) {
-                        int hours = Integer.parseInt(matcher.group(1));
-                        int minutes = Integer.parseInt(matcher.group(2));
-                        double seconds = Double.parseDouble(matcher.group(3));
-                        double currentTime = hours * 3600 + minutes * 60 + seconds;
-                        callback.onProgress(currentTime);
-                    }
-                    logger.debug("FFmpeg: {}", line);
-                }
-            } catch (IOException e) {
-                logger.debug("Error reading FFmpeg output", e);
-            }
-        });
-        thread.start();
-        return thread;
+    public static boolean createVideoUltraFast(File photoFile, File audioFile, File outputFile, 
+                                               int width, int height) throws IOException, InterruptedException {
+        
+        List<String> command = new ArrayList<>();
+        command.add(ffmpegPath);
+        command.add("-loop");
+        command.add("1");
+        command.add("-i");
+        command.add(photoFile.getAbsolutePath());
+        command.add("-i");
+        command.add(audioFile.getAbsolutePath());
+        
+        // Minimal settings for maximum speed
+        command.add("-c:v");
+        command.add("libx264");
+        command.add("-preset");
+        command.add("ultrafast");
+        command.add("-crf");
+        command.add("35");           // Very low quality but very fast
+        command.add("-vf");
+        command.add(String.format("scale=%d:%d", width, height));
+        command.add("-c:a");
+        command.add("copy");          // Copy audio without re-encoding (fastest)
+        command.add("-shortest");
+        command.add("-y");
+        command.add(outputFile.getAbsolutePath());
+        
+        logger.info("Running ULTRA FAST FFmpeg command: {}", String.join(" ", command));
+        
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.redirectErrorStream(true);
+        Process process = pb.start();
+        
+        // Shorter timeout for ultra fast
+        boolean completed = process.waitFor(30, TimeUnit.SECONDS);
+        
+        if (!completed) {
+            process.destroyForcibly();
+            return false;
+        }
+        
+        return process.exitValue() == 0 && outputFile.exists() && outputFile.length() > 0;
+    }
+    
+    /**
+     * Legacy method - kept for compatibility
+     * Now redirects to optimized version
+     */
+    public static boolean createVideo(File photoFile, File audioFile, File outputFile, 
+                                     int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
+        return createVideoOptimized(photoFile, audioFile, outputFile, width, height, callback);
     }
     
     /**
@@ -247,7 +309,6 @@ public class FFmpegUtil {
             info.height = Integer.parseInt(resolutionMatcher.group(2));
         }
         
-        // Parse file size
         if (videoFile.exists()) {
             info.fileSizeBytes = videoFile.length();
         }

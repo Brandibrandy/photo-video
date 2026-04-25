@@ -12,6 +12,9 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    
     <style>
         * {
             margin: 0;
@@ -23,16 +26,120 @@
             font-family: 'Inter', sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
-            padding: 20px;
         }
         
-        .container {
+        /* Navbar Styles */
+        .navbar {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 1rem 2rem;
+        }
+        
+        .nav-container {
             max-width: 1200px;
             margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .logo i {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .nav-links a:hover {
+            color: #667eea;
+        }
+        
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        
+        .clear-btn {
+            background: linear-gradient(135deg, #f56565 0%, #ed64a6 100%);
+            color: white !important;
+            padding: 0.5rem 1.25rem;
+            border-radius: 999px;
+            transition: transform 0.3s ease !important;
+        }
+        
+        .clear-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .clear-btn::after {
+            display: none;
+        }
+        
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
             background: white;
             border-radius: 24px;
             padding: 40px;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeInUp 0.6s ease;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
         h1 {
@@ -62,23 +169,55 @@
             text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-card::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .upload-card:hover::before {
+            width: 300px;
+            height: 300px;
         }
         
         .upload-card:hover {
             border-color: #667eea;
             background: #f8f9ff;
+            transform: translateY(-5px);
         }
         
         .upload-card.drag-over {
             border-color: #667eea;
-            background: #e8ebff;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
             transform: scale(1.02);
+            animation: pulse 0.5s ease;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
         }
         
         .upload-icon {
             font-size: 48px;
             color: #667eea;
             margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .upload-card:hover .upload-icon {
+            transform: scale(1.1);
         }
         
         .upload-card h3 {
@@ -94,10 +233,22 @@
         .file-info {
             margin-top: 15px;
             padding: 10px;
-            background: #f0f0f0;
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
             border-radius: 8px;
             font-size: 14px;
             display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
         .file-info.show {
@@ -106,11 +257,22 @@
         
         .file-name {
             word-break: break-all;
+            color: #2e7d32;
         }
         
         .file-name i {
-            color: #28a745;
+            color: #4caf50;
             margin-right: 5px;
+            animation: checkmark 0.3s ease;
+        }
+        
+        @keyframes checkmark {
+            from {
+                transform: scale(0);
+            }
+            to {
+                transform: scale(1);
+            }
         }
         
         .remove-file {
@@ -122,10 +284,12 @@
             border-radius: 6px;
             cursor: pointer;
             font-size: 12px;
+            transition: all 0.3s ease;
         }
         
         .remove-file:hover {
             background: #c82333;
+            transform: scale(1.05);
         }
         
         .convert-btn {
@@ -139,12 +303,33 @@
             font-size: 18px;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: all 0.3s ease;
             margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .convert-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .convert-btn:hover:not(:disabled)::before {
+            width: 300px;
+            height: 300px;
         }
         
         .convert-btn:hover:not(:disabled) {
             transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
         }
         
         .convert-btn:disabled {
@@ -152,12 +337,14 @@
             cursor: not-allowed;
         }
         
+        /* Progress Section */
         .progress-section {
             display: none;
             margin-top: 30px;
             padding: 20px;
-            background: #f8f9fa;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
             border-radius: 12px;
+            animation: fadeInUp 0.5s ease;
         }
         
         .progress-section.show {
@@ -171,19 +358,69 @@
             border-radius: 15px;
             overflow: hidden;
             margin: 10px 0;
+            position: relative;
         }
         
         .progress-fill {
             width: 0%;
             height: 100%;
             background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            transition: width 0.3s;
+            transition: width 0.5s ease;
             display: flex;
             align-items: center;
             justify-content: center;
             color: white;
             font-size: 14px;
             font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, 
+                rgba(255,255,255,0.2) 0%,
+                rgba(255,255,255,0.4) 50%,
+                rgba(255,255,255,0.2) 100%);
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Uploading Animation */
+        .uploading-animation {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .processing-icon {
+            display: inline-block;
+            margin-right: 10px;
+            animation: bounce 1s ease infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
         }
         
         .download-section {
@@ -191,8 +428,9 @@
             text-align: center;
             margin-top: 30px;
             padding: 20px;
-            background: #d4edda;
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
             border-radius: 12px;
+            animation: fadeInUp 0.5s ease;
         }
         
         .download-section.show {
@@ -207,14 +445,16 @@
             text-decoration: none;
             border-radius: 8px;
             margin-top: 10px;
-            transition: transform 0.2s;
+            transition: all 0.3s ease;
         }
         
         .download-btn:hover {
             transform: translateY(-2px);
             background: #218838;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
         }
         
+        /* Toast Notification */
         .toast {
             position: fixed;
             bottom: 20px;
@@ -225,22 +465,10 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             display: none;
             z-index: 1000;
+            animation: slideInRight 0.3s ease;
         }
         
-        .toast.show {
-            display: block;
-            animation: slideIn 0.3s ease;
-        }
-        
-        .toast.success {
-            border-left: 4px solid #28a745;
-        }
-        
-        .toast.error {
-            border-left: 4px solid #dc3545;
-        }
-        
-        @keyframes slideIn {
+        @keyframes slideInRight {
             from {
                 transform: translateX(100%);
                 opacity: 0;
@@ -251,6 +479,58 @@
             }
         }
         
+        .toast.show {
+            display: block;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #28a745;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #dc3545;
+        }
+        
+        /* Footer */
+        .footer {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            margin-top: 3rem;
+            padding: 2rem;
+            text-align: center;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+        
+        .footer-links a {
+            text-decoration: none;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+        
+        .footer-links a:hover {
+            color: #667eea;
+        }
+        
+        .copyright {
+            color: #999;
+            font-size: 0.875rem;
+        }
+        
         @media (max-width: 768px) {
             .upload-grid {
                 grid-template-columns: 1fr;
@@ -258,22 +538,56 @@
             
             .container {
                 padding: 20px;
+                margin: 1rem;
             }
             
             h1 {
                 font-size: 1.8rem;
             }
+            
+            .nav-container {
+                flex-direction: column;
+            }
+            
+            .nav-links {
+                justify-content: center;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- Header / Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <i class="fas fa-play-circle"></i>
+                <span>PhotoToVideo</span>
+            </a>
+            <div class="nav-links">
+                <a href="/"><i class="fas fa-home"></i> Home</a>
+                <a href="/about"><i class="fas fa-info-circle"></i> About</a>
+                <a href="/faq"><i class="fas fa-question-circle"></i> FAQ</a>
+                <a href="/contact"><i class="fas fa-envelope"></i> Contact</a>
+                <a href="javascript:void(0)" onclick="clearSession()" class="clear-btn">
+                    <i class="fas fa-trash-alt"></i> Clear
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
     <div class="container">
-        <h1>🎬 Photo to Video Converter</h1>
-        <p class="subtitle">Add audio to your photos and create beautiful videos instantly!</p>
+        <h1 class="animate__animated animate__fadeInDown">🎬 Photo to Video Converter</h1>
+        <p class="subtitle animate__animated animate__fadeInUp">Add audio to your photos and create beautiful videos instantly!</p>
         
         <div class="upload-grid">
             <!-- Photo Upload Card -->
-            <div class="upload-card" id="photoCard">
+            <div class="upload-card animate__animated animate__fadeInLeft" id="photoCard">
                 <div class="upload-icon">
                     <i class="fas fa-image"></i>
                 </div>
@@ -286,7 +600,7 @@
             </div>
             
             <!-- Audio Upload Card -->
-            <div class="upload-card" id="audioCard">
+            <div class="upload-card animate__animated animate__fadeInRight" id="audioCard">
                 <div class="upload-icon">
                     <i class="fas fa-music"></i>
                 </div>
@@ -299,14 +613,22 @@
             </div>
         </div>
         
-        <button class="convert-btn" id="convertBtn" disabled>🎵 Create Video</button>
+        <button class="convert-btn" id="convertBtn" disabled>
+            <i class="fas fa-music"></i> Create Video
+        </button>
         
+        <!-- Progress Section with Animation -->
         <div class="progress-section" id="progressSection">
-            <h3>Processing Your Video...</h3>
+            <h3>
+                <span class="processing-icon">🎬</span>
+                Processing Your Video...
+            </h3>
             <div class="progress-bar">
                 <div class="progress-fill" id="progressFill">0%</div>
             </div>
-            <p id="progressMessage" style="text-align: center; margin-top: 10px;"></p>
+            <p id="progressMessage" style="text-align: center; margin-top: 10px;">
+                <span class="uploading-animation"></span> Initializing...
+            </p>
         </div>
         
         <div class="download-section" id="downloadSection">
@@ -317,6 +639,20 @@
             <p style="margin-top: 10px; font-size: 14px;">Click the button above to save your video</p>
         </div>
     </div>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="copyright">
+                &copy; 2024 PhotoToVideo - Transform your memories
+            </div>
+            <div class="footer-links">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Service</a>
+                <a href="/contact">Support</a>
+            </div>
+        </div>
+    </footer>
     
     <div class="toast" id="toast"></div>
     
@@ -329,6 +665,7 @@
         let currentRequestId = null;
         let pollingInterval = null;
         
+        // DOM Elements
         const photoCard = document.getElementById('photoCard');
         const audioCard = document.getElementById('audioCard');
         const photoInput = document.getElementById('photoInput');
@@ -416,12 +753,14 @@
                 photoInfo.classList.add('show');
                 photoRemoveBtn.style.display = 'inline-block';
                 photoCard.style.borderColor = '#28a745';
+                showToast('Photo uploaded successfully!', 'success');
             } else {
                 audioFile = file;
                 audioFileName.innerHTML = '<i class="fas fa-check-circle"></i> ' + file.name + ' (' + formatBytes(file.size) + ')';
                 audioInfo.classList.add('show');
                 audioRemoveBtn.style.display = 'inline-block';
                 audioCard.style.borderColor = '#28a745';
+                showToast('Audio uploaded successfully!', 'success');
             }
             
             checkReadyToConvert();
@@ -436,6 +775,7 @@
             photoCard.style.borderColor = '#ddd';
             checkReadyToConvert();
             resetUI();
+            showToast('Photo removed', 'info');
         }
         
         function removeAudio() {
@@ -447,6 +787,7 @@
             audioCard.style.borderColor = '#ddd';
             checkReadyToConvert();
             resetUI();
+            showToast('Audio removed', 'info');
         }
         
         function formatBytes(bytes) {
@@ -459,6 +800,11 @@
         
         function checkReadyToConvert() {
             convertBtn.disabled = !(photoFile && audioFile);
+            if (photoFile && audioFile) {
+                convertBtn.style.animation = 'pulse 2s infinite';
+            } else {
+                convertBtn.style.animation = 'none';
+            }
         }
         
         function resetUI() {
@@ -494,7 +840,7 @@
             downloadSection.classList.remove('show');
             progressFill.style.width = '0%';
             progressFill.textContent = '0%';
-            progressMessage.textContent = 'Uploading files...';
+            progressMessage.innerHTML = '<span class="uploading-animation"></span> Uploading files...';
             
             try {
                 const response = await fetch('/api/upload', {
@@ -535,11 +881,11 @@
                         progressFill.textContent = Math.round(progress) + '%';
                         
                         if (status === 'PROCESSING') {
-                            progressMessage.textContent = 'Converting your video with FFmpeg...';
+                            progressMessage.innerHTML = '<span class="processing-icon">🎬</span> Converting your video with FFmpeg... <span class="uploading-animation"></span>';
                         } else if (status === 'COMPLETED') {
                             clearInterval(pollingInterval);
                             pollingInterval = null;
-                            progressMessage.textContent = 'Complete!';
+                            progressMessage.innerHTML = '✅ Complete!';
                             showToast('Video created successfully!', 'success');
                             
                             setTimeout(function() {
@@ -547,6 +893,7 @@
                                 progressSection.classList.remove('show');
                                 downloadSection.classList.add('show');
                                 convertBtn.disabled = false;
+                                downloadBtn.classList.add('animate__animated', 'animate__bounceIn');
                             }, 1000);
                         } else if (status === 'FAILED') {
                             clearInterval(pollingInterval);
@@ -558,8 +905,23 @@
                     }
                 } catch (error) {
                     console.error('Polling error:', error);
+                    progressMessage.innerHTML = '<span class="processing-icon">⚠️</span> Connection issue, retrying...';
                 }
             }, 2000);
+        }
+        
+        function clearSession() {
+            if (confirm('Are you sure you want to clear all uploaded files?')) {
+                fetch('/api/clear', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast('Session cleared successfully!', 'success');
+                            setTimeout(() => location.reload(), 1000);
+                        }
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
         }
     </script>
 </body>
