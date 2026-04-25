@@ -96,12 +96,11 @@ public class VideoCreationService {
         jobStore.put(request.getRequestId(), request);
         
         // Create progress callback
-        FFmpegUtil.ProgressCallback callback = (currentTime) -> {
-            if (finalDuration > 0) {
-                double progress = 20.0 + (currentTime / finalDuration) * 70.0;
-                request.setProgress(Math.min(progress, 95.0));
-                jobStore.put(request.getRequestId(), request);
-            }
+        FFmpegUtil.ProgressCallback callback = (progressPercent) -> {
+            // progressPercent is already 0-100 from the two-step process
+            double progress = 20.0 + (progressPercent / 100.0) * 70.0;
+            request.setProgress(Math.min(progress, 95.0));
+            jobStore.put(request.getRequestId(), request);
         };
         
         request.setProgress(25.0);
