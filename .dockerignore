@@ -1,68 +1,11 @@
-# Git
 .git/
 .gitignore
-.gitattributes
-
-# IDE
+README.md
+.dockerignore
+docker-compose.yml
+target/
+*.log
+.DS_Store
 .idea/
 .vscode/
 *.iml
-.project
-.classpath
-.settings/
-
-# Build artifacts
-target/
-*.war
-*.ear
-*.jar
-
-# Logs
-logs/
-*.log
-*.log.gz
-
-# OS files
-.DS_Store
-Thumbs.db
-*.tmp
-
-# Docker files
-Dockerfile
-docker-compose*.yml
-.dockerignore
-
-# Documentation
-README.md
-LICENSE
-*.md
-docs/
-
-# Test files
-src/test/
-*.test.js
-*.spec.js
-
-# Node modules (if any)
-node_modules/
-
-# Environment files
-.env
-.env.local
-.env.*.local
-
-# Temporary directories
-temp/
-tmp/
-uploads/
-outputs/
-
-# Backup files
-*.bak
-*.backup
-*.old
-
-# Certificate files
-*.pem
-*.crt
-*.key
