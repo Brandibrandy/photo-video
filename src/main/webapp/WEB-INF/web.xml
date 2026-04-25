@@ -5,62 +5,131 @@
          http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
          version="4.0">
     
-    <display-name>Photo to Video Converter</display-name>
-    <description>Convert photos and audio to video online</description>
+    <display-name>Photo to Video Converter Application</display-name>
+    <description>Convert photos and audio files into beautiful videos instantly</description>
     
-    <!-- Session Configuration -->
-    <session-config>
-        <session-timeout>30</session-timeout>
-        <cookie-config>
-            <http-only>true</http-only>
-            <secure>false</secure> <!-- Set to true in production with HTTPS -->
-            <max-age>3600</max-age>
-        </cookie-config>
-    </session-config>
-    
-    <!-- Welcome File List -->
+    <!-- Welcome file list -->
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
     
-    <!-- Error Pages -->
-    <error-page>
-        <error-code>404</error-code>
-        <location>/error.jsp</location>
-    </error-page>
+    <!-- ===== CLEAN URL MAPPINGS (hide .jsp extension) ===== -->
+    <servlet>
+        <servlet-name>Home</servlet-name>
+        <jsp-file>/index.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>Home</servlet-name>
+        <url-pattern>/home</url-pattern>
+        <url-pattern>/</url-pattern>
+        <url-pattern>/phototovideo</url-pattern>
+    </servlet-mapping>
     
-    <error-page>
-        <error-code>500</error-code>
-        <location>/error.jsp</location>
-    </error-page>
+    <servlet>
+        <servlet-name>About</servlet-name>
+        <jsp-file>/about.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>About</servlet-name>
+        <url-pattern>/about</url-pattern>
+    </servlet-mapping>
     
-    <!-- MIME Type Mappings -->
+    <servlet>
+        <servlet-name>Contact</servlet-name>
+        <jsp-file>/contact.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>Contact</servlet-name>
+        <url-pattern>/contact</url-pattern>
+    </servlet-mapping>
+    
+    <servlet>
+        <servlet-name>FAQ</servlet-name>
+        <jsp-file>/faq.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>FAQ</servlet-name>
+        <url-pattern>/faq</url-pattern>
+    </servlet-mapping>
+    
+    <servlet>
+        <servlet-name>Privacy</servlet-name>
+        <jsp-file>/privacy.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>Privacy</servlet-name>
+        <url-pattern>/privacy</url-pattern>
+    </servlet-mapping>
+    
+    <servlet>
+        <servlet-name>Terms</servlet-name>
+        <jsp-file>/terms.jsp</jsp-file>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>Terms</servlet-name>
+        <url-pattern>/terms</url-pattern>
+    </servlet-mapping>
+    
+    <!-- Session configuration -->
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+            <secure>false</secure>
+        </cookie-config>
+    </session-config>
+    
+    <!-- MIME type mappings for images and audio -->
+    <mime-mapping>
+        <extension>jpg</extension>
+        <mime-type>image/jpeg</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>png</extension>
+        <mime-type>image/png</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>gif</extension>
+        <mime-type>image/gif</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>mp3</extension>
+        <mime-type>audio/mpeg</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>wav</extension>
+        <mime-type>audio/wav</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>m4a</extension>
+        <mime-type>audio/mp4</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>ogg</extension>
+        <mime-type>audio/ogg</mime-type>
+    </mime-mapping>
     <mime-mapping>
         <extension>mp4</extension>
         <mime-type>video/mp4</mime-type>
     </mime-mapping>
     
-    <mime-mapping>
-        <extension>css</extension>
-        <mime-type>text/css</mime-type>
-    </mime-mapping>
+    <!-- Error pages -->
+    <error-page>
+        <error-code>404</error-code>
+        <location>/error.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/error.jsp</location>
+    </error-page>
     
-    <mime-mapping>
-        <extension>js</extension>
-        <mime-type>application/javascript</mime-type>
-    </mime-mapping>
-    
-    <!-- JSP Configuration -->
+    <!-- JSP configuration -->
     <jsp-config>
         <jsp-property-group>
             <url-pattern>*.jsp</url-pattern>
             <page-encoding>UTF-8</page-encoding>
             <trim-directive-whitespaces>true</trim-directive-whitespaces>
-            <include-prelude>/WEB-INF/includes/header.jsp</include-prelude>
-            <include-coda>/WEB-INF/includes/footer.jsp</include-coda>
         </jsp-property-group>
     </jsp-config>
-    
-    <!-- Servlet Mappings (already handled by @WebServlet annotations) -->
     
 </web-app>
