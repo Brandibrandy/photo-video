@@ -27,8 +27,8 @@ public class VideoCreationService {
     private static final ExecutorService executorService = Executors.newSingleThreadExecutor();
     
     // Default video dimensions (optimized for performance)
-    private static final int DEFAULT_VIDEO_WIDTH = 720;
-    private static final int DEFAULT_VIDEO_HEIGHT = 720;
+    private static final int DEFAULT_VIDEO_WIDTH = 1920;
+    private static final int DEFAULT_VIDEO_HEIGHT = 1080;
     
     /**
      * Submit a new video creation job

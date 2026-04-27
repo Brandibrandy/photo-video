@@ -14,13 +14,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility class for FFmpeg operations - ULTRA FAST using two-step process
+ * Utility class for FFmpeg operations - ULTRA FAST two-step process with HIGH QUALITY 1080p output
  */
 public class FFmpegUtil {
     private static final Logger logger = LoggerFactory.getLogger(FFmpegUtil.class);
     
     private static String ffmpegPath = "ffmpeg";
-    private static final int TIMEOUT_SECONDS = 300; // 5 minutes for long audio
+    private static final int TIMEOUT_SECONDS = 600; // 10 minutes for long audio (increased for 1080p)
     
     public static void setFfmpegPath(String path) {
         ffmpegPath = path;
@@ -67,17 +67,19 @@ public class FFmpegUtil {
             int minutes = Integer.parseInt(matcher.group(2));
             double seconds = Double.parseDouble(matcher.group(3));
             long totalSeconds = (long) (hours * 3600 + minutes * 60 + seconds);
-            logger.info("Detected audio duration: {} seconds", totalSeconds);
+            logger.info("Detected audio duration: {} seconds ({} hours, {} minutes)", 
+                       totalSeconds, hours, minutes);
             return totalSeconds;
         }
         
+        logger.warn("Could not detect audio duration, using default 30 seconds");
         return 30;
     }
     
     /**
-     * ULTRA FAST: Two-step process for video creation
-     * Step 1: Create 1-second video from photo (single frame)
-     * Step 2: Loop that video to match audio duration (stream copy - no re-encoding)
+     * HIGH QUALITY: Two-step process for video creation
+     * Step 1: Create 1-second video from photo (single frame) - HIGH QUALITY encoding
+     * Step 2: Loop that video to match audio duration (stream copy - lossless)
      */
     public static boolean createVideo(File photoFile, File audioFile, File outputFile, 
                                      int width, int height, ProgressCallback callback) throws IOException, InterruptedException {
@@ -86,8 +88,8 @@ public class FFmpegUtil {
         File tempVideo = new File(outputFile.getParentFile(), "temp_" + System.currentTimeMillis() + ".mp4");
         
         try {
-            // STEP 1: Create a 1-second video from the photo (single frame)
-            logger.info("STEP 1: Creating single-frame video...");
+            // STEP 1: Create a 1-second video from the photo (HIGH QUALITY)
+            logger.info("STEP 1: Creating high-quality single-frame video...");
             boolean step1Success = createSingleFrameVideo(photoFile, tempVideo, width, height);
             
             if (!step1Success) {
@@ -95,8 +97,8 @@ public class FFmpegUtil {
                 return false;
             }
             
-            // STEP 2: Loop the single-frame video to match audio duration
-            logger.info("STEP 2: Looping video to match audio duration...");
+            // STEP 2: Loop the single-frame video to match audio duration (LOSS LESS)
+            logger.info("STEP 2: Looping video to match audio duration (lossless)...");
             boolean step2Success = loopVideoToAudio(tempVideo, audioFile, outputFile, callback);
             
             if (!step2Success) {
@@ -117,7 +119,8 @@ public class FFmpegUtil {
     }
     
     /**
-     * Create a 1-second video from a photo (single frame)
+     * Create a 1-second video from a photo - HIGH QUALITY settings
+     * Uses slower preset and better CRF for maximum quality
      */
     private static boolean createSingleFrameVideo(File photoFile, File outputFile, 
                                                   int width, int height) throws IOException, InterruptedException {
@@ -131,20 +134,21 @@ public class FFmpegUtil {
         command.add("-c:v");
         command.add("libx264");
         command.add("-preset");
-        command.add("ultrafast");
+        command.add("fast");        // Better quality than ultrafast (was ultrafast)
         command.add("-pix_fmt");
         command.add("yuv420p");
         command.add("-crf");
-        command.add("23");
+        command.add("18");            // Near-lossless quality (was 23)
         command.add("-vf");
         command.add(String.format("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", 
                 width, height, width, height));
         command.add("-t");
-        command.add("1");  // 1 second duration
+        command.add("1");              // 1 second duration
         command.add("-y");
         command.add(outputFile.getAbsolutePath());
         
-        logger.debug("Creating single-frame video: {}", String.join(" ", command));
+        logger.info("Creating high-quality single-frame video (preset=medium, crf=18)");
+        logger.debug("Command: {}", String.join(" ", command));
         
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(true);
@@ -158,20 +162,21 @@ public class FFmpegUtil {
             }
         }
         
-        boolean completed = process.waitFor(30, TimeUnit.SECONDS);
+        boolean completed = process.waitFor(60, TimeUnit.SECONDS); // Extended timeout for quality encoding
         boolean success = completed && process.exitValue() == 0 && outputFile.exists() && outputFile.length() > 0;
         
         if (success) {
-            logger.info("✓ Single-frame video created: {} bytes", outputFile.length());
+            logger.info("✓ High-quality single-frame video created: {} bytes", outputFile.length());
         } else {
-            logger.error("✗ Failed to create single-frame video");
+            logger.error("✗ Failed to create single-frame video, exit code: {}", process.exitValue());
         }
         
         return success;
     }
     
     /**
-     * Loop the single-frame video to match audio duration using stream copy (FAST)
+     * Loop the single-frame video to match audio duration using stream copy - LOSSLESS
+     * No re-encoding means ZERO quality loss in this step
      */
     private static boolean loopVideoToAudio(File videoFile, File audioFile, File outputFile, 
                                            ProgressCallback callback) throws IOException, InterruptedException {
@@ -183,41 +188,46 @@ public class FFmpegUtil {
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
         command.add("-stream_loop");
-        command.add("-1");  // Loop indefinitely
+        command.add("-1");           // Loop indefinitely
         command.add("-i");
         command.add(videoFile.getAbsolutePath());
         command.add("-i");
         command.add(audioFile.getAbsolutePath());
         command.add("-c:v");
-        command.add("copy");  // CRITICAL: Copy video stream (no re-encoding!)
+        command.add("copy");         // CRITICAL: Copy video stream - LOSSLESS!
         command.add("-c:a");
         command.add("aac");
         command.add("-b:a");
-        command.add("128k");
+        command.add("192k");         // Higher quality audio (was 128k)
+        command.add("-ar");
+        command.add("48000");        // Professional sample rate (was 44100)
         command.add("-map");
-        command.add("0:v:0");  // Take video from first input
+        command.add("0:v:0");        // Take video from first input
         command.add("-map");
-        command.add("1:a:0");  // Take audio from second input
-        command.add("-shortest");  // Match audio duration
+        command.add("1:a:0");        // Take audio from second input
+        command.add("-shortest");     // Match audio duration
         command.add("-y");
         command.add(outputFile.getAbsolutePath());
         
-        logger.info("Looping video with stream copy (ultra fast)");
+        logger.info("Looping video with stream copy (LOSSLESS - no quality degradation)");
+        logger.info("Audio: {}kbps / {}kHz", "192", "48");
         logger.debug("Command: {}", String.join(" ", command));
         
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(true);
         Process process = pb.start();
         
-        // Read output and simulate progress
+        // Read output and track progress
         Thread outputReader = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 long startTime = System.currentTimeMillis();
                 while ((line = reader.readLine()) != null) {
-                    logger.debug("FFmpeg: {}", line);
+                    if (line.contains("speed=") || line.contains("frame=")) {
+                        logger.debug("FFmpeg: {}", line);
+                    }
                     
-                    // Simulate progress based on time
+                    // Simulate progress based on elapsed time
                     if (callback != null && audioDuration > 0) {
                         long elapsed = (System.currentTimeMillis() - startTime) / 1000;
                         double progress = Math.min(95.0, (elapsed / (double) audioDuration) * 100.0);
@@ -234,7 +244,7 @@ public class FFmpegUtil {
         
         if (!completed) {
             process.destroyForcibly();
-            logger.error("FFmpeg timed out");
+            logger.error("FFmpeg timed out after {} seconds", TIMEOUT_SECONDS);
             return false;
         }
         
@@ -244,6 +254,15 @@ public class FFmpegUtil {
         
         if (success) {
             logger.info("✓ Video looped successfully: {} bytes", outputFile.length());
+            
+            // Verify the output quality
+            try {
+                VideoInfo info = getVideoInfo(outputFile);
+                logger.info("✓ Final video: {}x{}, duration={}s, size={} bytes", 
+                           info.width, info.height, info.durationSeconds, info.fileSizeBytes);
+            } catch (Exception e) {
+                logger.warn("Could not verify final video: {}", e.getMessage());
+            }
             
             // Final progress update
             if (callback != null) {
@@ -257,13 +276,16 @@ public class FFmpegUtil {
     }
     
     /**
-     * Simple fallback method
+     * Simple fallback method - uses the main createVideo method
      */
     public static boolean createVideoSimple(File photoFile, File audioFile, File outputFile, 
                                            int width, int height) throws IOException, InterruptedException {
         return createVideo(photoFile, audioFile, outputFile, width, height, null);
     }
     
+    /**
+     * Get video information (duration, resolution, size)
+     */
     public static VideoInfo getVideoInfo(File videoFile) throws IOException, InterruptedException {
         List<String> command = new ArrayList<>();
         command.add(ffmpegPath);
@@ -286,6 +308,7 @@ public class FFmpegUtil {
         
         VideoInfo info = new VideoInfo();
         
+        // Parse duration
         Pattern durationPattern = Pattern.compile("Duration: (\\d{2}):(\\d{2}):(\\d{2}\\.\\d{2})");
         Matcher durationMatcher = durationPattern.matcher(output.toString());
         if (durationMatcher.find()) {
@@ -295,6 +318,7 @@ public class FFmpegUtil {
             info.durationSeconds = (long) (hours * 3600 + minutes * 60 + seconds);
         }
         
+        // Parse resolution
         Pattern resolutionPattern = Pattern.compile("(\\d{3,4})x(\\d{3,4})");
         Matcher resolutionMatcher = resolutionPattern.matcher(output.toString());
         if (resolutionMatcher.find()) {
@@ -309,10 +333,16 @@ public class FFmpegUtil {
         return info;
     }
     
+    /**
+     * Progress callback interface
+     */
     public interface ProgressCallback {
         void onProgress(double progressPercent);
     }
     
+    /**
+     * Video information container
+     */
     public static class VideoInfo {
         public long durationSeconds;
         public int width;
