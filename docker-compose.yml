@@ -7,7 +7,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - JAVA_OPTS=-Xms512m -Xmx1024m -Dfile.encoding=UTF-8
+      - JAVA_OPTS=-Xms512m -Xmx1024m -Dfile.encoding=UTF-8 -Dphoto.video.base.path=/data/phototovideo
       - FFMPEG_PATH=/usr/bin/ffmpeg
       - PHOTO_VIDEO_BASE_PATH=/data/phototovideo
     volumes:
