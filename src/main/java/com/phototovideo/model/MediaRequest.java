@@ -20,7 +20,7 @@ public class MediaRequest {
     private double progress;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private long audioDurationSeconds;
+    private double audioDurationSeconds;
     private int videoWidth;
     private int videoHeight;
     
@@ -162,11 +162,11 @@ public class MediaRequest {
         this.updatedAt = updatedAt;
     }
     
-    public long getAudioDurationSeconds() {
+    public double getAudioDurationSeconds() {
         return audioDurationSeconds;
     }
     
-    public void setAudioDurationSeconds(long audioDurationSeconds) {
+    public void setAudioDurationSeconds(double audioDurationSeconds) {
         this.audioDurationSeconds = audioDurationSeconds;
     }
     

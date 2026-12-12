@@ -2,14 +2,15 @@ package com.phototovideo.service;
 
 import com.phototovideo.model.SupportedFormat;
 import com.phototovideo.util.FFmpegUtil;
-import com.phototovideo.util.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.util.Iterator;
 
 /**
  * Service for processing and validating media files - NO ARTIFICIAL LIMITS
@@ -58,19 +59,32 @@ public class MediaProcessorService {
             return result;
         }
         
-        // Validate image can be read
-        try {
-            BufferedImage image = ImageIO.read(photoFile);
-            if (image == null) {
+        // Read image dimensions without decoding the entire image into memory.
+        try (ImageInputStream input = ImageIO.createImageInputStream(photoFile)) {
+            if (input == null) {
                 result.setValid(false);
                 result.setErrorMessage("Cannot read image file - possibly corrupted");
                 return result;
             }
-            
-            result.setWidth(image.getWidth());
-            result.setHeight(image.getHeight());
+
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                result.setValid(false);
+                result.setErrorMessage("Unsupported or corrupted image file");
+                return result;
+            }
+
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                result.setWidth(reader.getWidth(0));
+                result.setHeight(reader.getHeight(0));
+            } finally {
+                reader.dispose();
+            }
+
             logger.info("Photo validated: {}x{}, {} bytes", 
-                       image.getWidth(), image.getHeight(), photoFile.length());
+                       result.getWidth(), result.getHeight(), photoFile.length());
         } catch (IOException e) {
             result.setValid(false);
             result.setErrorMessage("Error reading image: " + e.getMessage());
@@ -117,13 +131,15 @@ public class MediaProcessorService {
         
         // Get actual audio duration using FFmpeg
         try {
-            long duration = FFmpegUtil.getAudioDuration(audioFile);
+            double duration = FFmpegUtil.getAudioDuration(audioFile);
             result.setDuration(duration);
             logger.info("Audio validated: {} seconds ({} hours, {} minutes)", 
                        duration, duration / 3600, (duration % 3600) / 60);
         } catch (Exception e) {
-            logger.warn("Could not detect audio duration: {}", e.getMessage());
-            result.setDuration(30); // Default fallback
+            logger.warn("Could not detect audio duration", e);
+            result.setValid(false);
+            result.setErrorMessage("Could not determine audio duration: " + e.getMessage());
+            return result;
         }
         
         result.setValid(true);
@@ -144,41 +160,6 @@ public class MediaProcessorService {
     }
     
     /**
-     * Determine optimal video dimensions
-     */
-    public DimensionResult determineOptimalDimensions(int imageWidth, int imageHeight, 
-                                                      int targetWidth, int targetHeight) {
-        DimensionResult result = new DimensionResult();
-        
-        double imageAspect = (double) imageWidth / imageHeight;
-        double targetAspect = (double) targetWidth / targetHeight;
-        
-        int finalWidth, finalHeight;
-        
-        if (imageAspect > targetAspect) {
-            // Image is wider - fit to width
-            finalWidth = targetWidth;
-            finalHeight = (int) (targetWidth / imageAspect);
-        } else {
-            // Image is taller - fit to height
-            finalHeight = targetHeight;
-            finalWidth = (int) (targetHeight * imageAspect);
-        }
-        
-        result.setWidth(finalWidth);
-        result.setHeight(finalHeight);
-        result.setSourceWidth(imageWidth);
-        result.setSourceHeight(imageHeight);
-        result.setTargetWidth(targetWidth);
-        result.setTargetHeight(targetHeight);
-        
-        logger.info("Optimal dimensions: {}x{} (from {}x{} to target {}x{})", 
-                    finalWidth, finalHeight, imageWidth, imageHeight, targetWidth, targetHeight);
-        
-        return result;
-    }
-    
-    /**
      * Validation result container
      */
     public static class ValidationResult {
@@ -186,7 +167,7 @@ public class MediaProcessorService {
         private String errorMessage;
         private int width;
         private int height;
-        private long duration;
+        private double duration;
         
         public boolean isValid() { return valid; }
         public void setValid(boolean valid) { this.valid = valid; }
@@ -200,37 +181,8 @@ public class MediaProcessorService {
         public int getHeight() { return height; }
         public void setHeight(int height) { this.height = height; }
         
-        public long getDuration() { return duration; }
-        public void setDuration(long duration) { this.duration = duration; }
+        public double getDuration() { return duration; }
+        public void setDuration(double duration) { this.duration = duration; }
     }
     
-    /**
-     * Dimension result container
-     */
-    public static class DimensionResult {
-        private int width;
-        private int height;
-        private int sourceWidth;
-        private int sourceHeight;
-        private int targetWidth;
-        private int targetHeight;
-        
-        public int getWidth() { return width; }
-        public void setWidth(int width) { this.width = width; }
-        
-        public int getHeight() { return height; }
-        public void setHeight(int height) { this.height = height; }
-        
-        public int getSourceWidth() { return sourceWidth; }
-        public void setSourceWidth(int sourceWidth) { this.sourceWidth = sourceWidth; }
-        
-        public int getSourceHeight() { return sourceHeight; }
-        public void setSourceHeight(int sourceHeight) { this.sourceHeight = sourceHeight; }
-        
-        public int getTargetWidth() { return targetWidth; }
-        public void setTargetWidth(int targetWidth) { this.targetWidth = targetWidth; }
-        
-        public int getTargetHeight() { return targetHeight; }
-        public void setTargetHeight(int targetHeight) { this.targetHeight = targetHeight; }
-    }
 }

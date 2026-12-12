@@ -2,7 +2,6 @@ package com.phototovideo.service;
 
 import com.phototovideo.model.MediaRequest;
 import com.phototovideo.util.FFmpegUtil;
-import com.phototovideo.util.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,7 +11,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Service for video creation using FFmpeg - OPTIMIZED for performance
@@ -25,10 +23,6 @@ public class VideoCreationService {
     
     // Single thread executor to prevent resource exhaustion
     private static final ExecutorService executorService = Executors.newSingleThreadExecutor();
-    
-    // Default video dimensions (optimized for performance)
-    private static final int DEFAULT_VIDEO_WIDTH = 1920;
-    private static final int DEFAULT_VIDEO_HEIGHT = 1080;
     
     /**
      * Submit a new video creation job
@@ -55,7 +49,7 @@ public class VideoCreationService {
      */
     private MediaRequest processVideo(MediaRequest request) throws Exception {
         request.setStatus(MediaRequest.RequestStatus.PROCESSING);
-        request.setProgress(5.0);
+        request.setProgress(0.0);
         jobStore.put(request.getRequestId(), request);
         
         // Get files
@@ -67,63 +61,33 @@ public class VideoCreationService {
             throw new IOException("Input files not found");
         }
         
-        request.setProgress(10.0);
-        jobStore.put(request.getRequestId(), request);
-        
         // Create output file
         File outputFile = new File(request.getOutputPath());
         File outputDir = outputFile.getParentFile();
-        if (!outputDir.exists()) {
-            outputDir.mkdirs();
+        if (!outputDir.exists() && !outputDir.mkdirs()) {
+            throw new IOException("Could not create output directory");
         }
         
-        request.setProgress(15.0);
-        jobStore.put(request.getRequestId(), request);
-        
-        // Get audio duration for progress tracking
-        long totalDuration = 0;
-        try {
-            totalDuration = FFmpegUtil.getAudioDuration(audioFile);
-            logger.info("Audio duration: {} seconds", totalDuration);
-        } catch (Exception e) {
-            logger.warn("Could not detect audio duration, using default", e);
-            totalDuration = 30;
+        double audioDuration = request.getAudioDurationSeconds();
+        if (audioDuration <= 0) {
+            audioDuration = FFmpegUtil.getAudioDuration(audioFile);
+            request.setAudioDurationSeconds(audioDuration);
         }
+        final double finalDuration = audioDuration;
         
-        final long finalDuration = totalDuration;
-        request.setAudioDurationSeconds(finalDuration);
-        request.setProgress(20.0);
-        jobStore.put(request.getRequestId(), request);
-        
-        // Create progress callback
         FFmpegUtil.ProgressCallback callback = (progressPercent) -> {
-            // progressPercent is already 0-100 from the two-step process
-            double progress = 20.0 + (progressPercent / 100.0) * 70.0;
-            request.setProgress(Math.min(progress, 95.0));
+            request.setProgress(Math.min(Math.max(progressPercent, 0.0), 99.0));
             jobStore.put(request.getRequestId(), request);
         };
-        
-        request.setProgress(25.0);
-        jobStore.put(request.getRequestId(), request);
-        
-        // Make final copies for lambda
-        final File finalPhotoFile = photoFile;
-        final File finalAudioFile = audioFile;
-        final File finalOutputFile = outputFile;
-        final int videoWidth = request.getVideoWidth();
-        final int videoHeight = request.getVideoHeight();
-        
-        // Use the main createVideo method (not createVideoReliable)
+
         boolean success = false;
         
         try {
-            // Call the main createVideo method with callback
             success = FFmpegUtil.createVideo(
-                finalPhotoFile,
-                finalAudioFile,
-                finalOutputFile,
-                videoWidth,
-                videoHeight,
+                photoFile,
+                audioFile,
+                outputFile,
+                finalDuration,
                 callback
             );
             
@@ -237,19 +201,5 @@ public class VideoCreationService {
         if (count > 0) {
             logger.info("Cleaned up {} old jobs (older than {} hours)", count, maxAgeHours);
         }
-    }
-    
-    /**
-     * Get default video width
-     */
-    public static int getDefaultVideoWidth() {
-        return DEFAULT_VIDEO_WIDTH;
-    }
-    
-    /**
-     * Get default video height
-     */
-    public static int getDefaultVideoHeight() {
-        return DEFAULT_VIDEO_HEIGHT;
     }
 }

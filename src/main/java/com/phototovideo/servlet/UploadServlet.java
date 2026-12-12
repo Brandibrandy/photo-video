@@ -127,23 +127,15 @@ public class UploadServlet extends HttpServlet {
                 throw new Exception("Audio validation failed: " + audioValidation.getErrorMessage());
             }
             
-            MediaProcessorService.DimensionResult dimensions = 
-                mediaProcessorService.determineOptimalDimensions(
-                    photoValidation.getWidth(),
-                    photoValidation.getHeight(),
-                    VideoCreationService.getDefaultVideoWidth(),
-                    VideoCreationService.getDefaultVideoHeight()
-                );
-            
             MediaRequest mediaRequest = new MediaRequest();
             mediaRequest.setSessionId(sessionId);
             mediaRequest.setPhotoPath(photoFile.getAbsolutePath());
             mediaRequest.setAudioPath(audioFile.getAbsolutePath());
             mediaRequest.setPhotoFilename(photoFilename);
             mediaRequest.setAudioFilename(audioFilename);
-            mediaRequest.setAudioDurationSeconds(30); // Default
-            mediaRequest.setVideoWidth(dimensions.getWidth());
-            mediaRequest.setVideoHeight(dimensions.getHeight());
+            mediaRequest.setAudioDurationSeconds(audioValidation.getDuration());
+            mediaRequest.setVideoWidth(photoValidation.getWidth());
+            mediaRequest.setVideoHeight(photoValidation.getHeight());
             
             File outputDir = FileUtil.getSessionOutputDir(sessionId);
             String outputFilename = String.format("video_%s.mp4", 
@@ -159,9 +151,9 @@ public class UploadServlet extends HttpServlet {
             data.put("requestId", mediaRequest.getRequestId());
             data.put("photoSize", photoFile.length());
             data.put("audioSize", audioFile.length());
-            data.put("audioDuration", 30);
-            data.put("videoWidth", dimensions.getWidth());
-            data.put("videoHeight", dimensions.getHeight());
+            data.put("audioDuration", audioValidation.getDuration());
+            data.put("videoWidth", photoValidation.getWidth());
+            data.put("videoHeight", photoValidation.getHeight());
             
             JsonUtil.sendSuccess(response, "Files uploaded successfully, processing started", data);
             

@@ -473,6 +473,20 @@
         .download-section.show {
             display: block;
         }
+
+        .video-preview {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto 16px;
+        }
+
+        .video-preview video {
+            display: block;
+            width: 100%;
+            max-height: 480px;
+            background: #111;
+            border-radius: 12px;
+        }
         
         .download-btn {
             display: inline-block;
@@ -694,6 +708,11 @@
         
         <div class="download-section" id="downloadSection">
             <h3>✅ Video Created Successfully!</h3>
+            <div class="video-preview">
+                <video id="videoPreview" controls playsinline preload="metadata">
+                    Your browser does not support video playback.
+                </video>
+            </div>
             <a href="#" class="download-btn" id="downloadBtn">
                 <i class="fas fa-download"></i> Download Video
             </a>
@@ -743,6 +762,7 @@
         const progressMessage = document.getElementById('progressMessage');
         const downloadSection = document.getElementById('downloadSection');
         const downloadBtn = document.getElementById('downloadBtn');
+        const videoPreview = document.getElementById('videoPreview');
         const toast = document.getElementById('toast');
         
         // New elements for preview
@@ -914,6 +934,10 @@
             currentRequestId = null;
             progressSection.classList.remove('show');
             downloadSection.classList.remove('show');
+            videoPreview.pause();
+            videoPreview.removeAttribute('src');
+            videoPreview.load();
+            downloadBtn.removeAttribute('href');
         }
         
         function showToast(message, type) {
@@ -973,27 +997,28 @@
                     const data = await response.json();
                     
                     if (data.success) {
-                        const progress = data.data.progress || 0;
+                        const progress = Math.min(100, Math.max(0, Number(data.data.progress) || 0));
                         const status = data.data.status;
                         
                         progressFill.style.width = progress + '%';
-                        progressFill.textContent = Math.round(progress) + '%';
+                        progressFill.textContent = Math.floor(progress) + '%';
                         
                         if (status === 'PROCESSING') {
-                            progressMessage.innerHTML = '<span class="processing-icon">🎬</span> Processing! Adding audio to photo... <span class="uploading-animation"></span>';
+                            progressMessage.innerHTML = '<span class="processing-icon">🎬</span> Creating video... ' + Math.floor(progress) + '% complete';
                         } else if (status === 'COMPLETED') {
                             clearInterval(pollingInterval);
                             pollingInterval = null;
+                            progressFill.style.width = '100%';
+                            progressFill.textContent = '100%';
                             progressMessage.innerHTML = '✅ Complete!';
                             showToast('Video created successfully!', 'success');
-                            
-                            setTimeout(function() {
-                                downloadBtn.href = '/api/download?requestId=' + currentRequestId;
-                                progressSection.classList.remove('show');
-                                downloadSection.classList.add('show');
-                                convertBtn.disabled = false;
-                                downloadBtn.classList.add('animate__animated', 'animate__bounceIn');
-                            }, 1000);
+                            downloadBtn.href = '/api/download?requestId=' + encodeURIComponent(currentRequestId);
+                            videoPreview.src = '/api/preview?requestId=' + encodeURIComponent(currentRequestId);
+                            videoPreview.load();
+                            progressSection.classList.remove('show');
+                            downloadSection.classList.add('show');
+                            convertBtn.disabled = false;
+                            downloadBtn.classList.add('animate__animated', 'animate__bounceIn');
                         } else if (status === 'FAILED') {
                             clearInterval(pollingInterval);
                             pollingInterval = null;

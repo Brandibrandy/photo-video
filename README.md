@@ -7,8 +7,8 @@ PhotoToVideo is a web application for turning a single photo and an audio track 
 - Accepts one photo in JPEG, PNG, GIF, or BMP format and one audio file in MP3, WAV, M4A, or OGG format.
 - Shows a preview of the selected photo and an audio player so you can listen before converting.
 - Validates the uploaded media and reports upload or conversion errors in the interface.
-- Repeats the photo for the length of the audio track and encodes the result as an MP4 video. The photo is scaled to fit within a 1920x1080 target while preserving its aspect ratio, so the output resolution varies with the source photo.
-- Displays conversion progress and provides a download link when the video is ready.
+- Repeats the photo for the length of the audio track and encodes a high-quality, broadly compatible H.264 MP4 with BT.709 color metadata. The image is not resized; a one-pixel edge may be padded when needed for H.264 4:2:0 dimensions.
+- Displays progress from FFmpeg's processed output timestamp, provides an inline video preview with seeking, and offers a download link when conversion is complete.
 - Provides About, FAQ, Contact, Privacy, and Terms pages in addition to the converter.
 - Offers a clear-session action to remove the current session's uploaded and generated files.
 
@@ -94,7 +94,7 @@ The application creates `uploads`, `outputs`, and `temp` directories under the c
 1. Open the home page and select or drag in one supported photo and one supported audio file.
 2. Check the photo and audio previews, then select **Create Video**.
 3. Keep the page open while the upload and conversion progress is displayed.
-4. When conversion completes, select **Download Video** to save the MP4.
+4. When conversion completes, play or seek through the video preview, then select **Download Video** to save the MP4.
 5. Use the clear-session action when you want to delete that browser session's uploaded and generated files.
 
 ## Project structure
