@@ -15,18 +15,15 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # Stage 2: Run the application
-FROM tomcat:9.0-jdk11-openjdk-slim
+FROM tomcat:9.0-jdk11-temurin-noble
 
-# Install FFmpeg and dependencies
+# Install FFmpeg and the health-check client
 RUN apt-get update && \
-    apt-get install -y \
+    apt-get install -y --no-install-recommends \
         ffmpeg \
         curl \
-        wget \
-        && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    ffmpeg -version
+    && ffmpeg -version \
+    && rm -rf /var/lib/apt/lists/*
 
 # Set environment variables
 ENV CATALINA_HOME=/usr/local/tomcat
